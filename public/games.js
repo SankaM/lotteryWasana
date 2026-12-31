@@ -107,13 +107,15 @@ function checkOther(d,r,photo=false){
  const out=el('answer')
  out.replaceChildren();out.dataset.result="unknown"
  const line=(s,tag='div')=>{const p=document.createElement(tag);p.textContent=s;out.append(p);return p}
- const same=d.tag&&d.tag===r.tag,bonus=d.extra&&d.extra===r.extra
+ const result=TicketPrizes.evaluate(d,r)
+ const {n:hits,l:same,x:bonus,first,last,full}=result
  const serial=type==='digits',a=d.numbers,b=r.numbers
- const hits=a.filter((v,i)=>serial?v===b[i]:b.includes(v)).length
- let first=0,last=0
- while(first<a.length&&a[first]===b[first])first++
- while(last<a.length&&a[a.length-1-last]===b[b.length-1-last])last++
- const full=hits===a.length&&(!d.tag||same)&&(!d.extra||bonus)
+ out.dataset.result=result.kind==='estimate'?'win':'unknown'
+ if(result.kind==='invalid'){
+   line('අංක නැවත පරීක්ෂා කරන්න.','strong')
+   out.hidden=false
+   return
+ }
  function numberRow(title,t,compare){
    line(title,'small')
    const strip=line('')
@@ -137,37 +139,20 @@ function checkOther(d,r,photo=false){
  if(serial)line('මුලින් · '+first+'    අගින් · '+last)
  if(d.tag)line((type.startsWith('sign')?'ලග්නය':'අකුර')+(same?' ගැළපෙනවා':' ගැළපෙන්නේ නැහැ'))
  if(d.extra)line('අමතර අංකය '+(bonus?'ගැළපෙනවා':'ගැළපෙන්නේ නැහැ'))
- const prize=estimate(d,hits,same,bonus,first,last)
- if(prize)line('විය හැකි ත්‍යාගය · රු. '+prize.toLocaleString('en-US'),'strong')
- else if(out.isConnected)lookupTier(d,hits,same,bonus,first,last,line(''))
+ renderPrize(d,result,line('','strong'))
+ if(photo)line('අංක නිවැරදි දැයි බලන්න.','small')
  line(board+' වෙතින් තහවුරු කරගන්න. විශේෂ දිනුම් ඇතුළත් නැහැ.','p')
  const link=line('දිනුම් විස්තර','a')
  link.href='https://lotteryresults.lk/results/'+d.game+'/draw-'+d.draw+'/';link.target='_blank';link.rel='noopener'
  line('මූලාශ්‍රය · LotteryResults.lk','small')
  out.hidden=false;el('manual').textContent='අංක වෙනස් කරන්න';out.scrollIntoView({block:'nearest'})
 }
-function estimate(d,n,l,b,first,last){
- const k=d.game+':'+d.draw
- const tier={
- 'govisetha:4659':[[0,40,200,5000,2000000],[40,200,2000,250000,61347058.8]],
- 'dhana-nidhanaya:2447':[[0,40,200,6000,2000000],[40,120,2000,200000,107545059.2]],
- 'handahana:1726':[[0,40,200,2000,1000000],[40,120,500,25000,3706074]],
- 'suba-dawasak:533':[[0,40,1000,50000],[40,200,2500,500000]],
- 'ada-kotipathi:3217':[[0,40,200,4000,2000000],[40,200,2000,200000,0]]
- }[k]
- if(tier)return tier[l?1:0][n]
- if(k==='mahajana-sampatha:6417'||k==='nlb-jaya:683'){
- let six=d.numbers.length===6
- if(n===d.numbers.length)return six?(l?26120552:2500000):(l?500000:50000)
- return Math.max(l?40:0,[0,40,80,200,2000,100000][first],[0,40,200,2000,15000,100000][last])
- }
-}
 other.oninput=()=>{entry.setCustomValidity('');el('answer').hidden=true}
 other.onsubmit=e=>{
  e.preventDefault()
  const d=archive.get(game.value+':'+otherDraw.value)
  const r=rowFor(game.value,entry.value,el('sign').value)
- if(!d||!r){entry.setCustomValidity('අංක නිවැරදිව ඇතුළත් කර දිනුම් වාරය තෝරන්න.');entry.reportValidity();return}
+ if(!d||!r||TicketPrizes.evaluate(d,r).kind==='invalid'){entry.setCustomValidity('අංක නිවැරදිව ඇතුළත් කර දිනුම් වාරය තෝරන්න.');entry.reportValidity();return}
  el('status').textContent='';checkOther(d,r)
 }
 function handleMatch(d,r){
@@ -219,45 +204,21 @@ function scanGames(data){
  if(options.length>1)return 'Multiple possible matches. Select the lottery above and scan again.'
  return ''
 }
-function lookupTier(d,n,l,b,first,last,slot){
- const g=d.game
- if(catalogue[g][0]!=='NLB'||g==='ada-sampatha')return
- const goals=new Set(),prefix=d.tag.length>1?'ලග්නය':'අකුර'
- if(l)goals.add(prefix)
- if(b)goals.add('Super Number')
- if(catalogue[g][2]==='digits'){
-  if(n===d.numbers.length){
-   goals.add(n+' Numbers')
-   if(l)goals.add('Letter and '+n+' Numbers')
-  }else{
-   for(const [key,len] of [['First',first],['Last',last]])if(len){
-    const term=key+' '+(len===1?'Number':len+' Numbers')
-    goals.add(term)
-    if(l)goals.add('Letter and '+term)
-   }
-  }
- }else{
-  const term=n===d.numbers.length?n+' Numbers':n===1?'Any Number':n?'Any '+n+' Numbers':''
-  if(term){
-   goals.add(term)
-   if(l)goals.add(prefix+' and '+term)
-   if(b&&g==='mega-power'&&n===4){
-    if(!l){slot.textContent='වාහන ත්‍යාගයක් විය හැකියි. NLB වෙතින් තහවුරු කරගන්න.';return}
-    goals.add('Letter and Super Number and 4 Numbers')
-   }
-  }
-  if(b&&g==='lagna-waasi'){
-   const p=(term?term+' and ':'')+'Number'
-   goals.add(p);if(l)goals.add('Zodiac and '+p)
-  }
+function renderPrize(d,result,slot){
+ const money=value=>'රු. '+value.toLocaleString('en-US',{maximumFractionDigits:2})
+ const fallback={
+  none:'සාමාන්‍ය ත්‍යාගයක් ගැළපුණේ නැහැ',
+  special:'විශේෂ ත්‍යාගය මණ්ඩලයෙන් තහවුරු කරගන්න',
+  jackpot:'සුපිරි ත්‍යාග මුදල මණ්ඩලයෙන් තහවුරු කරගන්න',
+  invalid:'අංක නැවත පරීක්ෂා කරන්න'
  }
- if(!goals.size)return
- slot.textContent='ත්‍යාග සොයමින්…'
- fetch('/.netlify/functions/tiers?game='+g+'&draw='+d.draw,{signal:globalThis.AbortSignal?.timeout?.(12500)})
- .then(res=>res.json()).then(rows=>{
- const hits=rows.filter(([name])=>goals.has(name))
- if(!hits.length)throw Error()
- slot.textContent='විය හැකි ත්‍යාගය · රු. '+Math.max(...hits.map(t=>t[1])).toLocaleString('en-US')+' · ඉහළම ගැළපෙන ත්‍යාගය'
- }).catch(()=>{slot.textContent='ත්‍යාග මුදල සොයාගත නොහැකියි. දිනුම් විස්තර බලන්න.'})
+ slot.textContent=result.kind==='estimate'?'ඇස්තමේන්තුව · '+money(result.amount):fallback[result.kind]
+ if(!result.key||catalogue[d.game][0]!=='NLB'||d.game==='ada-sampatha')return
+ // Never substitute a lower, partially matching tier when a row is missing.
+ const url='/.netlify/functions/tiers?game='+encodeURIComponent(d.game)+'&draw='+encodeURIComponent(d.draw)
+ fetch(url,{signal:globalThis.AbortSignal?.timeout?.(12500)})
+ .then(res=>res.ok?res.json():null).then(rows=>{
+   const value=TicketPrizes.exactTier(result,rows)
+   if(value!==null&&slot.isConnected)slot.textContent='වාරයේ ත්‍යාගය · '+money(value)
+ }).catch(()=>{}) // Keep the explicitly labelled standard estimate or verification prompt.
 }
-
