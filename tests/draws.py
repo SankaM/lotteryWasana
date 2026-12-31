@@ -35,3 +35,19 @@ with sync_playwright() as w:
  assert options[1:]==['#81 · 2026/12/31 · ආයුබෝ','#79 · 2026/12/29 · ආයුබෝ'],options
  assert not errors,errors
  print('Passed delayed response, gap, game, date and selection checks')
+ # Official Kapruka rows must survive an incomplete or conflicting secondary feed.
+ p.select_option('#game','kapruka')
+ for official_first in [True,False]:
+  p.evaluate("""first=>{
+    rows.clear()
+    const dlb={draw:'2568',date:'2026-Dec-31',letter:'R',balls:[19,20,45,73],superNo:27}
+    const secondary=()=>{monthlyResults.set('kapruka:2026-12',new Set(['2568:2026-12-30','7777:2026-12-31']))
+      populate([{...dlb,monthly:true,letter:'X',date:'2026-Dec-30'},{...dlb,monthly:true,draw:'7777'}])}
+    if(first)populate([dlb],true)
+    secondary()
+    if(!first)populate([dlb],true)
+  }""",official_first)
+  assert p.locator('#draw option').all_text_contents()[1:]==['#2568 · 2026/12/31 · කප්රුක']
+  assert p.evaluate("rows.get('2568').letter")=='R'
+ assert not errors,errors
+ print('Passed DLB priority in both response orders')
