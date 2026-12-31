@@ -69,24 +69,34 @@
    const ticket=rowFor(g,line)
    if(ticket)return {g,n:String(+n),date,ticket,line}
  }
- function review({g,n,date,ticket,bonus}){
+ function showScannedResult({g,n,date,ticket,bonus}){
    const d=g==='kapruka'?rows.get(n):archive.get(g+':'+n)
    if(!d||date&&resultDay(d)!==date)return false
-   game.value=g;game.onchange()
+   const winning=g==='kapruka'?{game:g,draw:n,tag:d.letter,extra:pad(d.superNo),numbers:d.balls.map(pad)}:d
+   if(TicketPrizes.evaluate(winning,ticket).kind==='invalid')return false
+   const previous=game.value
+   game.value=g;setMode()
    const select=g==='kapruka'?draw:otherDraw
    select.value=n
-   if(select.value!==n||date&&select.selectedOptions[0]?.dataset.date!==date)return false
+   if(select.value!==n||select.selectedOptions[0]?.dataset.date!==resultDay(d)){
+     game.value=previous;setMode()
+     return false
+   }
    stop()
-   $('manual').click()
+   stopBusy()
+   msg.textContent=''
+   $('details').hidden=true
    select.dispatchEvent(new Event('change'))
    if(g==='kapruka'){
      $('letter').value=ticket.tag;$('super').value=ticket.extra
      balls.forEach((b,i)=>b.value=ticket.numbers[i])
      if(bonus?.[0]&&!$('special').hidden)serial.forEach((field,i)=>field.value=bonus[i])
      form.oninput()
+     showResult(true)
    }else{
      fillTicketRow(g,ticket)
      entry.dispatchEvent(new Event('input',{bubbles:true}))
+     checkOther(d,ticket,true)
    }
    return true
  }
@@ -126,7 +136,7 @@
      const data=parse(codes[0],false)
      if(data){
        await ready
-       if(current())return review(data)
+       if(current())return showScannedResult(data)
      }
    }catch{}finally{reader.shutdown()}
    return false
@@ -144,7 +154,7 @@
        if(codes.length===1){
          link.hidden=true;link.removeAttribute('href')
          const data=parse(codes[0],true)
-         if(data&&review(data))return
+         if(data&&showScannedResult(data))return
          note.textContent=!link.hidden?'QR කේතය කියෙව්වා. නිල ප්‍රතිඵල බලන්න.':'QR කේතය කියෙව්වා. අංක කියවන්න මුළු ටිකට් එකම පෙන්වන්න.'
        }else{
          link.hidden=true;link.removeAttribute('href')

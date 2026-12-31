@@ -42,24 +42,28 @@ with sync_playwright() as w:
   }""",[data,variant])
   p.click('#openLive')
  feed('https://www.dlb.lk/check?game=ada-kotipathi&draw=3217&numbers=Y17246068')
- p.wait_for_selector("#other:visible")
+ def direct_result():
+  p.wait_for_selector('#answer:visible')
+  assert p.is_hidden('#details') and p.is_hidden('#liveDialog')
+  assert p.locator('#answer .balls').count()==2
+  assert p.is_hidden('#check')
+ direct_result()
  print('engine',p.evaluate('engines'))
  assert p.evaluate("engines[0]==='zxing'")
- p.wait_for_selector('#other:visible')
  assert p.evaluate("rowLetter.value==='Y'&&entry.value==='17 24 60 68'&&otherDraw.value==='3217'&&teststream.getTracks()[0].readyState==='ended'")
  p.reload()
  p.set_input_files('#file',filename)
- p.wait_for_selector('#other:visible')
+ direct_result()
  assert p.evaluate("entry.value==='17 24 60 68'&&rowLetter.value==='Y'")
  p.reload()
  feed('Game: Ada Kotipathi; Draw No.: 3217; Numbers: Y17246068')
- p.wait_for_selector('#other:visible')
+ direct_result()
  assert p.evaluate("entry.value==='17 24 60 68'&&rowLetter.value==='Y'")
  p.reload()
  for variant in ['angled','small','inverted','fallback']:
   block_wasm=variant=='fallback'
   feed('https://www.dlb.lk/check?game=ada-kotipathi&draw=3217&numbers=Y17246068',variant)
-  p.wait_for_selector('#other:visible')
+  direct_result()
   assert p.evaluate('engines[0]')==('jsqr' if block_wasm else 'zxing')
   assert p.evaluate("entry.value==='17 24 60 68'&&rowLetter.value==='Y'")
   print(variant,'passed')
@@ -67,9 +71,9 @@ with sync_playwright() as w:
  block_wasm=False
  # Synthetic DLB positional format. Do not commit users' ticket identifiers.
  feed('KAPRUKA 2567 2026/12/30 2567000000000000 02 10 32 61 B 07 0123456 000123 004567 www.dlb.lk')
- p.wait_for_selector('#ticket:visible')
+ direct_result()
  assert p.evaluate('[draw.value, $("letter").value, $("super").value, balls.map(i=>i.value), serial.map(i=>i.value)]')==['2567','B','07',['02','10','32','61'],['0123456','000123','004567']]
- p.click('#check')
+ assert p.is_visible('#answer')
  p.click('.giftDetails summary')
  assert p.locator('.giftRule b').all_text_contents()==['0123456','000123','004567']
  assert 'රු. 100,000' in p.inner_text('.giftDetails')
@@ -78,7 +82,7 @@ with sync_playwright() as w:
  p.reload()
  feed('KAPRUKA 2567 2026/12/29 2567000000000000 02 10 32 61 B 07 www.dlb.lk')
  p.wait_for_selector('#liveNote:has-text("කියෙව්වා")')
- assert p.is_hidden('#ticket')
+ assert p.is_hidden('#ticket') and p.is_hidden('#answer')
  p.click('#liveClose')
  feed('https://evil.example/123')
  p.wait_for_selector("#liveNote:has-text(\"කියෙව්වා\")")
