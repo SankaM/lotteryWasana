@@ -20,14 +20,26 @@ const catalogue={
  'waasi':['DLB','Waasi','extra',2]
 }
 const signs='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces'.toUpperCase().split(' ')
+// Keep English keys for OCR, data feeds and comparisons.
+const siGames={
+ 'ada-sampatha':'අද සම්පත',ayubo:'ආයුබෝ','dhana-nidhanaya':'ධන නිධානය',govisetha:'ගොවිසෙත',handahana:'හඳහන',
+ 'lagna-waasi':'ලග්න වාසි','mahajana-sampatha':'මහජන සම්පත','mega-power':'මෙගා පවර්','nlb-jaya':'එන්එල්බී ජය','suba-dawasak':'සුබ දවසක්',
+ 'ada-kotipathi':'අද කෝටිපති','jaya-sampatha':'ජය සම්පත',kapruka:'කප්රුක','lagna-wasana':'ලග්න වාසනා',sasiri:'සසිරි',shanida:'ශනිදා','super-ball':'සුපර් බෝල්','supiri-dhana-sampatha':'සුපිරි ධන සම්පත',waasi:'වාසි'
+}
+const siSigns=Object.fromEntries(signs.map((key,i)=>[key,'මේෂ වෘෂභ මිථුන කටක සිංහ කන්‍යා තුලා වෘශ්චික ධනු මකර කුම්භ මීන'.split(' ')[i]]))
+function displayDate(date){
+ const [year,month,day]=date.split('-')
+ const index='JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(month)
+ return index<0?date:[year,String(index/3+1).padStart(2,'0'),day].join('/')
+}
 const archive=new Map(),gameKeys=Object.keys(catalogue)
 const el=id=>document.getElementById(id),game=el('game'),other=el('other'),otherDraw=el('otherDraw'),entry=el('row')
 for(const board of ['NLB','DLB']){
  const group=document.createElement('optgroup');group.label=board
- for(const [slug,[b,name]] of Object.entries(catalogue))if(b===board)group.append(new Option(name,slug))
+ for(const [slug,[b,name]] of Object.entries(catalogue))if(b===board)group.append(new Option(siGames[slug],slug))
  game.append(group)
 }
-for(const name of signs)el('sign').add(new Option(name,name))
+for(const name of signs)el('sign').add(new Option(siSigns[name],name))
 const compactGame=t=>t.toUpperCase().replace(/[^A-Z]/g,'')
 function addDraws(data){
  let kap=[]
@@ -53,8 +65,8 @@ function refreshOptions(){
  otherDraw.dataset.game=selected
  otherDraw.length=1
  if(!selected||selected==='kapruka')return
- otherDraw.options[0].textContent='Select '+catalogue[selected][1]+' draw'
- for(const d of [...archive.values()].filter(v=>v.game===selected).sort((a,b)=>+b.draw-+a.draw))otherDraw.add(new Option('#'+d.draw+' · '+d.date,d.draw))
+ otherDraw.options[0].textContent='දිනුම් වාරය තෝරන්න'
+ for(const d of [...archive.values()].filter(v=>v.game===selected).sort((a,b)=>+b.draw-+a.draw))otherDraw.add(new Option('#'+d.draw+' · '+displayDate(d.date),d.draw))
  if(old&&archive.has(selected+':'+old))otherDraw.value=old
 }
 function setMode(){
@@ -68,7 +80,7 @@ function setMode(){
  el('sign').required=type.startsWith('sign')
  const example=type==='digits'?'A '+('012345'.slice(0,n)):type==='super'?'A (05) 12 25 40 52':type==='balls'?'A 12 25 40 52':type==='signExtra'?'12 25 (05)':type==='extra'?'A 12 25 (05)':n===4?'12 25 40 52':'12 25 40'
  entry.placeholder=example
- el('format').textContent='Example · '+example+(type==='digits'?' · Keep the printed digit order.':type==='super'?' · Put the super number first after the letter.':type.toLowerCase().includes('extra')?' · Put the bonus number last.':'')
+ el('format').textContent='උදා: '+example+(type==='digits'?' · මුද්‍රිත අනුපිළිවෙළට ලියන්න.':type==='super'?' · අකුරට පසුව සුපිරි අංකය ලියන්න.':type.toLowerCase().includes('extra')?' · අමතර අංකය අගට ලියන්න.':'')
 }
 function rowFor(g,raw,sign=''){
  const [,,type,count]=catalogue[g]
@@ -113,26 +125,26 @@ function checkOther(d,r,photo=false){
      if(String(value).length>2)item.classList.add('long')
      strip.append(item)
    }
-   if(t.tag)ball(t.tag,same)
+   if(t.tag)ball(siSigns[t.tag]||t.tag,same)
    if(type==='super')ball('('+t.extra+')',bonus)
    t.numbers.forEach((v,i)=>ball(v,serial?v===compare[i]:compare.includes(v)))
    if(type!=='super'&&t.extra)ball('('+t.extra+')',bonus)
  }
- line(board+' · '+name+' #'+d.draw+' · '+d.date,'small')
- line(full?'Full main row matches':serial?hits+' of '+a.length+' digits in position':hits+' of '+a.length+' numbers match','strong')
- numberRow('Your ticket',r,a)
- numberRow('Winning row',d,b)
- if(serial)line('Matching start · '+first+'    Matching end · '+last)
- if(d.tag)line((type.startsWith('sign')?'Zodiac':'Letter')+(same?' matches':' differs'))
- if(d.extra)line('Bonus number '+(bonus?'matches':'differs'))
+ line(board+' · '+siGames[d.game]+' #'+d.draw+' · '+displayDate(d.date),'small')
+ line(full?'සියල්ල ගැළපෙනවා!':serial?'නිවැරදි ස්ථාන '+hits+' / '+a.length:'ගැළපෙන අංක '+hits+' / '+a.length,'strong')
+ numberRow('ඔබේ ටිකට් එක',r,a)
+ numberRow('දිනුම් අංක',d,b)
+ if(serial)line('මුලින් · '+first+'    අගින් · '+last)
+ if(d.tag)line((type.startsWith('sign')?'ලග්නය':'අකුර')+(same?' ගැළපෙනවා':' ගැළපෙන්නේ නැහැ'))
+ if(d.extra)line('අමතර අංකය '+(bonus?'ගැළපෙනවා':'ගැළපෙන්නේ නැහැ'))
  const prize=estimate(d,hits,same,bonus,first,last)
- if(prize)line('Possible main prize · Rs. '+prize.toLocaleString('en-US'),'strong')
+ if(prize)line('විය හැකි ත්‍යාගය · රු. '+prize.toLocaleString('en-US'),'strong')
  else if(out.isConnected)lookupTier(d,hits,same,bonus,first,last,line(''))
- line('Verify with '+board+'. '+''+'Promotions excluded.','p')
- const link=line('Draw details','a')
+ line(board+' වෙතින් තහවුරු කරගන්න. විශේෂ දිනුම් ඇතුළත් නැහැ.','p')
+ const link=line('දිනුම් විස්තර','a')
  link.href='https://lotteryresults.lk/results/'+d.game+'/draw-'+d.draw+'/';link.target='_blank';link.rel='noopener'
- line('Source · LotteryResults.lk','small')
- out.hidden=false;el('manual').textContent='Edit numbers';out.scrollIntoView({block:'nearest'})
+ line('මූලාශ්‍රය · LotteryResults.lk','small')
+ out.hidden=false;el('manual').textContent='අංක වෙනස් කරන්න';out.scrollIntoView({block:'nearest'})
 }
 function estimate(d,n,l,b,first,last){
  const k=d.game+':'+d.draw
@@ -155,7 +167,7 @@ other.onsubmit=e=>{
  e.preventDefault()
  const d=archive.get(game.value+':'+otherDraw.value)
  const r=rowFor(game.value,entry.value,el('sign').value)
- if(!d||!r){entry.setCustomValidity('Check the format and select a valid draw.');entry.reportValidity();return}
+ if(!d||!r){entry.setCustomValidity('අංක නිවැරදිව ඇතුළත් කර දිනුම් වාරය තෝරන්න.');entry.reportValidity();return}
  el('status').textContent='';checkOther(d,r)
 }
 function handleMatch(d,r){
@@ -210,7 +222,7 @@ function scanGames(data){
 function lookupTier(d,n,l,b,first,last,slot){
  const g=d.game
  if(catalogue[g][0]!=='NLB'||g==='ada-sampatha')return
- const goals=new Set(),prefix=d.tag.length>1?'Zodiac':'Letter'
+ const goals=new Set(),prefix=d.tag.length>1?'ලග්නය':'අකුර'
  if(l)goals.add(prefix)
  if(b)goals.add('Super Number')
  if(catalogue[g][2]==='digits'){
@@ -230,7 +242,7 @@ function lookupTier(d,n,l,b,first,last,slot){
    goals.add(term)
    if(l)goals.add(prefix+' and '+term)
    if(b&&g==='mega-power'&&n===4){
-    if(!l){slot.textContent='Possible vehicle prize · verify with NLB';return}
+    if(!l){slot.textContent='වාහන ත්‍යාගයක් විය හැකියි. NLB වෙතින් තහවුරු කරගන්න.';return}
     goals.add('Letter and Super Number and 4 Numbers')
    }
   }
@@ -240,12 +252,12 @@ function lookupTier(d,n,l,b,first,last,slot){
   }
  }
  if(!goals.size)return
- slot.textContent='Looking up this draw’s prize table…'
+ slot.textContent='ත්‍යාග සොයමින්…'
  fetch('/.netlify/functions/tiers?game='+g+'&draw='+d.draw,{signal:globalThis.AbortSignal?.timeout?.(12500)})
  .then(res=>res.json()).then(rows=>{
  const hits=rows.filter(([name])=>goals.has(name))
  if(!hits.length)throw Error()
- slot.textContent='Possible main prize · Rs. '+Math.max(...hits.map(t=>t[1])).toLocaleString('en-US')+' · Highest matching tier'
- }).catch(()=>{slot.textContent='Prize amount unavailable. See the draw details below.'})
+ slot.textContent='විය හැකි ත්‍යාගය · රු. '+Math.max(...hits.map(t=>t[1])).toLocaleString('en-US')+' · ඉහළම ගැළපෙන ත්‍යාගය'
+ }).catch(()=>{slot.textContent='ත්‍යාග මුදල සොයාගත නොහැකියි. දිනුම් විස්තර බලන්න.'})
 }
 
