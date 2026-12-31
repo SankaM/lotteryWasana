@@ -54,11 +54,26 @@ function resultDay(d){
  const date=new Date(iso+'T00:00:00Z')
  return Number.isFinite(+date)&&date.toISOString().startsWith(iso)&&iso<=colomboToday()?iso:''
 }
+const monthNames='ජනවාරි පෙබරවාරි මාර්තු අප්‍රේල් මැයි ජූනි ජූලි අගෝස්තු සැප්තැම්බර් ඔක්තෝබර් නොවැම්බර් දෙසැම්බර්'.split(' ')
+function drawSummary(select){
+ const summary=el(select.id+'Summary')
+ const item=select.selectedIndex>0?select.selectedOptions[0]:select.options[1]
+ const name=siGames[select.dataset.game]
+ summary.hidden=!name
+ if(!name)return
+ summary.querySelector('span').textContent=name+' · '+(select.value?'තෝරාගත් වාරය':'නවතම වාරය')
+ summary.querySelector('strong').textContent=item?'#'+item.value+'  ·  '+item.dataset.date.replaceAll('-','/'):'දිනුම් වාර නැහැ'
+ summary.querySelector('small').textContent=item?.dataset.source||''
+}
+for(const select of [otherDraw,el('draw')]){
+ select.addEventListener('change',()=>drawSummary(select))
+ select.form.addEventListener('reset',()=>queueMicrotask(()=>drawSummary(select)))
+}
 function drawOptions(select,g,records){
  const previous=select.dataset.game===g?select.value:''
  const oldDate=select.selectedOptions[0]?.dataset.date
  select.dataset.game=g
- select.length=1
+ select.replaceChildren(select.options[0])
  const options=[]
  const boardDates=new Set()
  for(const d of records){
@@ -71,14 +86,27 @@ function drawOptions(select,g,records){
   options.push({d,day})
  }
  options.sort((a,b)=>b.day.localeCompare(a.day)||b.d.draw-a.d.draw)
+ let group
  for(const {d,day} of options){
   if(!d.official&&boardDates.has(day))continue
   const option=new Option('#'+d.draw+' · '+displayDate(d.date)+' · '+siGames[g],d.draw)
   option.dataset.date=day
-  select.add(option)
+  option.dataset.source=d.official?'DLB':listedSource(g,day)
+  const month=day.slice(0,7)
+  if(group?.dataset.month!==month){
+   group=document.createElement('optgroup')
+   group.dataset.month=month
+   group.label=siGames[g]+' · '+month.slice(0,4)+' '+monthNames[Number(month.slice(5))-1]
+   select.append(group)
+  }
+  group.append(option)
   if(d.draw===previous&&day===oldDate)option.selected=true
  }
+ drawSummary(select)
  if(previous&&select.value!==previous)select.dispatchEvent(new Event('change'))
+}
+function listedSource(g,day){
+ return monthlyResults.has(g+':'+day.slice(0,7))?'LotteryResults.lk':'සුරැකි ප්‍රතිඵල'
 }
 function fetchDrawMonth(g,month){
  const key=g+':'+month
@@ -129,7 +157,7 @@ function addDraws(data,monthly=false){
 function refreshOptions(){
  const selected=game.value
  if(!selected||selected==='kapruka'){
-  otherDraw.length=1
+  otherDraw.replaceChildren(otherDraw.options[0])
   otherDraw.dataset.game=''
   return
  }
@@ -140,7 +168,7 @@ function setMode(){
  el('selectFirst').hidden=!!g
  el('ticket').hidden=g!=='kapruka';other.hidden=!g||g==='kapruka'
  refreshOptions()
- if(other.hidden)return
+ if(other.hidden){if(g==='kapruka')drawSummary(el('draw'));return}
  const [,name,type,n]=catalogue[g]
  el('tagWrap').hidden=!type.startsWith('sign')
  el('sign').required=type.startsWith('sign')
