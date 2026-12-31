@@ -43,35 +43,27 @@ function changeDraw(){
 }
 draw.onchange=changeDraw
 form.oninput=()=>{out.hidden=true;balls[0].setCustomValidity('');$('super').setCustomValidity('')}
-function prize(d,n,l,s){
- if(!['2566','2567'].includes(d.draw))return null
- let x=d.draw==='2567'
- if(n===4)return l&&s?(x?418917834.60:418548343):l||s?10000000:2000000
- if(n===3)return l?200000:4000
- if(n===2&&l)return 2000
- if(n===2||n===1&&l)return x?500:200
- return n||l||s?x?100:40:0
-}
 function showResult(auto=false){
  const d=rows.get(draw.value),a=balls.map(i=>+i.value),sn=+$('super').value
  if(!d)return
 
- let l=d.letter===$('letter').value.toUpperCase(),s=d.superNo===sn,h=d.balls.map(b=>a.includes(b)),n=h.filter(Boolean).length
- const p=prize(d,n,l,s)
+ let l=d.letter===$('letter').value.toUpperCase(),s=d.superNo===sn,h=d.balls.map(b=>a.includes(b))
+ const result=TicketPrizes.evaluate(
+  {game:'kapruka',draw:d.draw,numbers:d.balls.map(pad),tag:d.letter,extra:pad(d.superNo)},
+  {numbers:a.map(pad),tag:$('letter').value.toUpperCase(),extra:pad(sn)})
  out.replaceChildren()
- out.dataset.result=p===null?'unknown':p?'win':'loss'
- const mascot=document.createElement('div');mascot.className='mascot';mascot.setAttribute('aria-hidden','true');mascot.textContent=p===0?'•　• ︵':'•　• ◡';out.append(mascot)
+ out.dataset.result=result.kind==='estimate'?'win':result.kind==='none'?'loss':'unknown'
  const line=(value,tag='div')=>{let el=document.createElement(tag);el.textContent=value;out.append(el);return el}
  game.value='kapruka';setMode();line('කප්රුක #'+d.draw+' · '+displayDate(d.date),'small')
- line(p===null?'ගැළපෙන අංක පමණයි':p?'රු. '+p.toLocaleString('en-US',{maximumFractionDigits:2}):'ප්‍රධාන දිනුමක් නැහැ','strong')
+ renderPrize({game:'kapruka',draw:d.draw},result,line('','strong'))
  line('ඔබේ ටිකට් එක','small');const own=line('');own.className='balls';[$('letter').value.toUpperCase(),pad(sn),...a.map(pad)].forEach((v,i)=>{const b=document.createElement('span');b.textContent=v;if(i===0?l:i===1?s:d.balls.includes(a[i-2]))b.className='hit';own.append(b)})
  line('දිනුම් අංක','small')
  let strip=line('');strip.className='balls'
  ;[d.letter,pad(d.superNo),...d.balls.map(pad)].forEach((v,i)=>{let b=document.createElement('span');b.textContent=v;if([l,s,...h][i])b.className='hit';strip.append(b)})
 
- if(p===null)line('ත්‍යාග DLB වෙතින් තහවුරු කරගන්න.','p')
+ line('ත්‍යාග DLB වෙතින් තහවුරු කරගන්න.','p')
  if(d.draw==='2567'){
- line('නත්තල් තෑගි','h4')
+ line('නත්තල් තෑගි · DLB වෙතින් තහවුරු කරගන්න','h4')
  if(serial.some(i=>!i.value))line('ඇතුළත් නොකළ කේත පරීක්ෂා කළේ නැහැ.','small')
  ;['5132102','179623','296490'].forEach((w,i)=>line(serial[i].placeholder+' '+w+' · '+(!serial[i].value?'පරීක්ෂා කර නැහැ':serial[i].value===w?'ගැළපෙනවා!':'ගැළපෙන්නේ නැහැ')))
  }
