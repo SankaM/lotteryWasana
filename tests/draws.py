@@ -51,3 +51,15 @@ with sync_playwright() as w:
   assert p.evaluate("rows.get('2568').letter")=='R'
  assert not errors,errors
  print('Passed DLB priority in both response orders')
+ assert '#2568' in p.inner_text('#drawSummary')
+ assert 'DLB' in p.inner_text('#drawSummary')
+ assert p.locator('#draw optgroup').count()==1
+ p.select_option('#draw','2568')
+ assert 'තෝරාගත්' in p.inner_text('#drawSummary')
+ p.select_option('#game','ayubo')
+ assert '#81' in p.inner_text('#otherDrawSummary')
+ p.select_option('#otherDraw','79')
+ assert '#79' in p.inner_text('#otherDrawSummary')
+ assert p.locator('#otherDraw optgroup').count()==1
+ assert not errors,errors
+ print('Visible selected and latest draws passed')
