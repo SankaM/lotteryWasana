@@ -12,14 +12,12 @@ function fields(id,names){
 }
 const balls=fields('numbers',['පළමු අංකය','දෙවන අංකය','තුන්වන අංකය','හතරවන අංකය']),serial=fields('serials',['කාර්','බයික්','මුදල්'])
 function populate(data){
- let current=draw.value
  for(const d of data){
   if(d.game&&d.game!=='kapruka')continue
-  if(!rows.has(d.draw)||!d.archive)rows.set(d.draw,d)
+  if(!resultDay(d))continue
+  if(!rows.has(d.draw)||d.monthly||(!d.archive&&!rows.get(d.draw).monthly))rows.set(d.draw,{...d,game:'kapruka'})
  }
- draw.length=1
- for(let d of [...rows.values()].sort((a,b)=>b.draw-a.draw))draw.add(new Option('#'+d.draw+' · '+displayDate(d.date),d.draw))
- draw.value=current
+ drawOptions(draw,'kapruka',rows.values())
 }
 const kapReady=fetch('/draws.json',{signal:globalThis.AbortSignal?.timeout?.(10000)}).then(r=>r.json()).then(populate).catch(()=>{})
 const ready=kapReady.then(async()=>{
@@ -202,7 +200,7 @@ $('manual').onclick=()=>{
  out.hidden=true;delete msg.dataset.kind;msg.textContent=''
  setMode();$('details').hidden=false
  if(!game.value){msg.textContent='ලොතරැයිය තෝරන්න';game.focus();game.scrollIntoView({block:'center'});return}
- ;$('details').scrollIntoView({behavior:'smooth'})
+ loadManualDraws();$('details').scrollIntoView({behavior:'smooth'})
 }
 let chosen=''
 game.onchange=()=>{
@@ -210,7 +208,7 @@ game.onchange=()=>{
  const detailsOpen=!$('details').hidden
  const img=!$('photo').hidden
  clear();setMode()
- if(detailsOpen||!img){$('details').hidden=!detailsOpen;return}
+ if(detailsOpen||!img){$('details').hidden=!detailsOpen;if(detailsOpen)loadManualDraws();return}
  if(img)scan(cv,false)
 }
 setMode()
