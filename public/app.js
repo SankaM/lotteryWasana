@@ -82,6 +82,7 @@ function showResult(auto=false){
      panel.append(row)
    })
  }
+ addVerification(out,'DLB')
  out.hidden=false
  $('manual').textContent='අංක වෙනස් කරන්න'
  out.scrollIntoView({block:'nearest',behavior:'smooth'})

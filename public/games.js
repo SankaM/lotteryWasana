@@ -253,6 +253,7 @@ function checkOther(d,r,photo=false){
  if(full)line('සියල්ල ගැළපෙනවා!','small')
  numberRow('ඔබේ ටිකට් එක',r,a)
  numberRow('දිනුම් අංක',d,b)
+ addVerification(out,board)
  out.hidden=false;el('manual').textContent='අංක වෙනස් කරන්න';out.scrollIntoView({block:'nearest'})
 }
 other.oninput=()=>{entry.setCustomValidity('');el('answer').hidden=true}
@@ -311,6 +312,18 @@ function scanGames(data){
  if(options.length>1)return 'Multiple possible matches. Select the lottery above and scan again.'
  return ''
 }
+// Board pages are for independent verification. Never put ticket data in the URL.
+function addVerification(container,board){
+ const note=document.createElement('small')
+ note.className='verifyResult'
+ const link=document.createElement('a')
+ link.href=board==='DLB'?'https://www.dlb.lk/lottery/si':'https://www.nlb.lk/'
+ link.target='_blank'
+ link.rel='noopener noreferrer'
+ link.textContent=board
+ note.append('ප්‍රතිඵලය ',link,' වෙතින් තහවුරු කරගන්න.')
+ container.append(note)
+}
 function renderPrize(d,result,slot){
  const money=value=>'රු. '+value.toLocaleString('en-US',{maximumFractionDigits:2})
  const fallback={
@@ -336,6 +349,6 @@ function renderPrize(d,result,slot){
  fetch(url,{signal:globalThis.AbortSignal?.timeout?.(12500)})
  .then(res=>res.ok?res.json():null).then(rows=>{
    const value=TicketPrizes.exactTier(result,rows)
-   if(value!==null&&slot.isConnected)amount(value,'දිනුම')
+   if(value!==null&&slot.isConnected)amount(value,'දිනුම · ඇස්තමේන්තුව')
  }).catch(()=>{}) // Keep the explicitly labelled standard estimate or verification prompt.
 }

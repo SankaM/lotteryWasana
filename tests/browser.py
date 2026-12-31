@@ -34,6 +34,10 @@ with sync_playwright() as w:
    p.fill('#row',''.join([extra if g=='mega-power' else '',*d['numbers'],extra if g!='mega-power' else '']).strip())
    p.click('#other .primary')
   p.wait_for_selector('#answer:visible')
+  link=p.locator('#answer .verifyResult a')
+  board=p.evaluate('catalogue[game.value][0]')
+  assert link.count()==1 and link.is_visible() and link.inner_text()==board
+  assert link.get_attribute('href')==('https://www.dlb.lk/lottery/si' if board=='DLB' else 'https://www.nlb.lk/')
   result=p.locator('#answer').inner_text()
   print(g, result.splitlines()[1],errors)
   assert ('2,000' in result if g=='kapruka' else 'සියල්ල ගැළපෙනවා' in result)
