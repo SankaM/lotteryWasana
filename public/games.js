@@ -48,15 +48,20 @@ function addDraws(data){
  refreshOptions()
 }
 function refreshOptions(){
- const old=otherDraw.value;otherDraw.length=1
- for(const d of [...archive.values()].filter(v=>v.game===game.value).sort((a,b)=>+b.draw-+a.draw))otherDraw.add(new Option('#'+d.draw+' · '+d.date,d.draw))
- otherDraw.value=old
+ const selected=game.value
+ const old=otherDraw.dataset.game===selected?otherDraw.value:''
+ otherDraw.dataset.game=selected
+ otherDraw.length=1
+ if(!selected||selected==='kapruka')return
+ otherDraw.options[0].textContent='Select '+catalogue[selected][1]+' draw'
+ for(const d of [...archive.values()].filter(v=>v.game===selected).sort((a,b)=>+b.draw-+a.draw))otherDraw.add(new Option('#'+d.draw+' · '+d.date,d.draw))
+ if(old&&archive.has(selected+':'+old))otherDraw.value=old
 }
 function setMode(){
  const g=game.value
- el('selectFirst').hidden=!!g;el('monthLabel').hidden=!g
+ el('selectFirst').hidden=!!g
  el('ticket').hidden=g!=='kapruka';other.hidden=!g||g==='kapruka'
- el('history').textContent=''
+ refreshOptions()
  if(other.hidden)return
  const [,name,type,n]=catalogue[g]
  el('tagWrap').hidden=!type.startsWith('sign')
@@ -64,22 +69,6 @@ function setMode(){
  const example=type==='digits'?'A '+('012345'.slice(0,n)):type==='super'?'A (05) 12 25 40 52':type==='balls'?'A 12 25 40 52':type==='signExtra'?'12 25 (05)':type==='extra'?'A 12 25 (05)':n===4?'12 25 40 52':'12 25 40'
  entry.placeholder=example
  el('format').textContent='Example · '+example+(type==='digits'?' · Keep the printed digit order.':type==='super'?' · Put the super number first after the letter.':type.toLowerCase().includes('extra')?' · Put the bonus number last.':'')
- refreshOptions()
-}
-async function loadMonth(g,m){
- const r=await fetch('/.netlify/functions/lotteries?game='+encodeURIComponent(g)+'&month='+encodeURIComponent(m),{signal:globalThis.AbortSignal?.timeout?.(14500)})
- if(!r.ok)throw Error()
- const data=await r.json();addDraws(data);return data
-}
-el('month').onchange=async()=>{
- let m=el('month').value,g=game.value
- if(!m||!g)return;el('answer').hidden=true;otherDraw.value='';el('draw').value='';changeDraw()
- el('history').textContent='Finding draws…'
- try{
- const data=await loadMonth(g,m)
- if(game.value!==g||el('month').value!==m)return
- el('history').textContent=data.length+' results found. Select a draw below.'
- }catch{el('history').textContent='Could not retrieve this month. Verify with the board.'}
 }
 function rowFor(g,raw,sign=''){
  const [,,type,count]=catalogue[g]
