@@ -139,11 +139,11 @@ function checkOther(d,r,photo=false){
  const prize=estimate(d,hits,same,bonus,first,last)
  if(prize)line('Possible main prize · Rs. '+prize.toLocaleString('en-US'),'strong')
  else if(out.isConnected)lookupTier(d,hits,same,bonus,first,last,line(''))
- line('Verify the printed row and prize with '+board+'. '+''+'Check promotions and additional prize codes separately.','p')
- const link=line('See draw and prize details ↗','a')
+ line('Verify with '+board+'. '+''+'Promotions excluded.','p')
+ const link=line('Draw details','a')
  link.href='https://lotteryresults.lk/results/'+d.game+'/draw-'+d.draw+'/';link.target='_blank';link.rel='noopener'
- line('Source · LotteryResults.lk, independent archive','small')
- out.hidden=false;el('manual').textContent='Review or correct ticket →';out.scrollIntoView({block:'nearest'})
+ line('Source · LotteryResults.lk','small')
+ out.hidden=false;el('manual').textContent='Edit numbers';out.scrollIntoView({block:'nearest'})
 }
 function estimate(d,n,l,b,first,last){
  const k=d.game+':'+d.draw
