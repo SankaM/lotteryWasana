@@ -11,11 +11,16 @@ function fields(id,names){
  })
 }
 const balls=fields('numbers',['පළමු අංකය','දෙවන අංකය','තුන්වන අංකය','හතරවන අංකය']),serial=fields('serials',['කාර්','බයික්','මුදල්'])
-function populate(data){
+function populate(data,official=false){
  for(const d of data){
   if(d.game&&d.game!=='kapruka')continue
   if(!resultDay(d))continue
-  if(!rows.has(d.draw)||d.monthly||(!d.archive&&!rows.get(d.draw).monthly))rows.set(d.draw,{...d,game:'kapruka'})
+  if(!Array.isArray(d.balls)||!d.balls.every(Number.isInteger)||!Number.isInteger(d.superNo))continue
+  const ticket={game:'kapruka',tag:d.letter,numbers:d.balls.map(pad),extra:pad(d.superNo)}
+  if(!TicketPrizes.evaluate(ticket,ticket).full)continue
+  const rank=official?4:d.monthly?2:d.archive?1:3
+  if((rows.get(d.draw)?.rank||0)>rank)continue
+  rows.set(d.draw,{...d,game:'kapruka',official,rank})
  }
  drawOptions(draw,'kapruka',rows.values())
 }
@@ -31,7 +36,7 @@ const refreshed=ready.then(async()=>{
  try{
  let a=await (await fetch('/.netlify/functions/results',{signal:globalThis.AbortSignal?.timeout?.(15000)})).json()
  if(!a.length)throw Error()
- populate(a);$('feed').textContent='Latest DLB result fetched · #'+a[0].draw
+ populate(a,true);$('feed').textContent='Latest DLB result fetched · #'+a[0].draw
  }catch{$('feed').textContent='DLB feed unavailable. Check the date against the archive.'}
 })
 function changeDraw(){
