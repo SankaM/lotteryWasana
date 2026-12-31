@@ -143,14 +143,19 @@ function engine(){
  worker=current
  return worker
 }
+let selection=null;
+const cropActions=document.createElement('div');cropActions.className='row';cropActions.innerHTML='<button type="button" id="applyCrop" disabled>Crop & scan</button><button type="button" id="skipCrop">Use full photo</button>';$('hint').after(cropActions);cropActions.hidden=true;
+$('skipCrop').onclick=()=>scan(cv,false);
+$('applyCrop').onclick=()=>{if(!selection)return;const [x,y,w,h]=selection;const pic=document.createElement('canvas');pic.width=Math.round(w*cv.width);pic.height=Math.round(h*cv.height);pic.getContext('2d').drawImage(cv,x*cv.width,y*cv.height,w*cv.width,h*cv.height,0,0,pic.width,pic.height);cv.width=pic.width;cv.height=pic.height;cv.getContext('2d').drawImage(pic,0,0);scan(cv,false)};
 function setCrop(on){
+ selection=null;cropActions.hidden=!on;$('applyCrop').disabled=true;
  start=null;box.hidden=true
  cv.classList.toggle('cropping',on)
  $('hint').hidden=!on
- $('crop').textContent=on?'Cancel selection':'Select row'
+ $('crop').textContent=on?'Cancel crop':'Crop photo'
  $('crop').setAttribute('aria-pressed',String(on))
 }
-$('crop').onclick=()=>setCrop(!cv.classList.contains('cropping'))
+$('crop').onclick=()=>{if(active)return;setCrop(!cv.classList.contains('cropping'))}
 $('rotate').onclick=()=>{
  if(active)return
  const ctx=cv.getContext('2d'),pic=turn(ctx.getImageData(0,0,cv.width,cv.height))
@@ -199,7 +204,8 @@ $('capture').onchange=$('file').onchange=async e=>{
  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height)
  $('photo').hidden=false;$('drop').hidden=true
  stopBusy()
- scan(cv,false)
+ setCrop(true);$('hint').textContent='Drag around the whole ticket, including the draw number. Then tap Crop & scan.';
+ $('photo').scrollIntoView({block:'nearest'})
  }catch{failScan(id,'Could not open this image. Try a JPEG, PNG or screenshot.')}
  finally{if(url)URL.revokeObjectURL(url);if(input.files[0]===f)input.value=''}
 }
@@ -316,7 +322,7 @@ async function scan(image,crop){
  finally{if(id===version){stopBusy();if(msg.textContent)msg.scrollIntoView({block:'nearest'})}}
 }
 function point(e){let r=cv.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]}
-cv.onpointerdown=e=>{if(active||!cv.classList.contains('cropping'))return;cv.setPointerCapture(e.pointerId);start=point(e);box.hidden=true}
+cv.onpointerdown=e=>{if(active||!cv.classList.contains('cropping'))return;cv.setPointerCapture(e.pointerId);start=point(e);selection=null;$('applyCrop').disabled=true;box.hidden=true}
 function rect(e){let [a,b]=point(e),[x,y]=start;return [Math.min(x,a),Math.min(y,b),Math.abs(x-a),Math.abs(y-b)]}
 cv.onpointermove=e=>{if(!start)return;box.hidden=false;rect(e).forEach((v,i)=>box.style[['left','top','width','height'][i]]=v*100+'%')}
 cv.onpointercancel=()=>{start=null;box.hidden=true}
@@ -324,20 +330,7 @@ cv.onpointerup=e=>{
  if(!start)return
  let [x,y,w,h]=rect(e);start=null
  if(w*cv.width<50||h*cv.height<12){box.hidden=true;return}
- let pic=document.createElement('canvas');pic.width=1200;pic.height=Math.min(1200,1200*h*cv.height/(w*cv.width))
- let ctx=pic.getContext('2d');ctx.filter='grayscale(1)'
- ctx.drawImage(cv,x*cv.width,y*cv.height,w*cv.width,h*cv.height,0,0,pic.width,pic.height)
- // Estimate local paper brightness across folds before reading dark print.
- let bg=document.createElement('canvas');bg.width=pic.width;bg.height=pic.height
- let g=bg.getContext('2d');g.fillStyle='#777';g.fillRect(0,0,bg.width,bg.height)
- g.filter='blur(17px)';g.drawImage(pic,0,0)
- let data=ctx.getImageData(0,0,pic.width,pic.height),ref=g.getImageData(0,0,pic.width,pic.height).data
- for(let j=0;j<data.data.length;j+=4){
-  const v=255+(data.data[j]-ref[j]+9)*9
-  data.data[j]=data.data[j+1]=data.data[j+2]=v
- }
- ctx.putImageData(data,0,0)
- scan(pic,true)
+ selection=[x,y,w,h];box.hidden=false;selection.forEach((v,i)=>box.style[['left','top','width','height'][i]]=v*100+'%');$('applyCrop').disabled=false
 }
 
 msg.textContent=''
