@@ -60,16 +60,19 @@ function drawOptions(select,g,records){
  select.dataset.game=g
  select.length=1
  const options=[]
+ const boardDates=new Set()
  for(const d of records){
   if(d.game!==g)continue
   const day=resultDay(d)
   if(!day)continue
   const listed=monthlyResults.get(g+':'+day.slice(0,7))
-  if(listed&&!listed.has(d.draw+':'+day))continue
+  if(d.official)boardDates.add(day)
+  if(!d.official&&listed&&!listed.has(d.draw+':'+day))continue
   options.push({d,day})
  }
  options.sort((a,b)=>b.day.localeCompare(a.day)||b.d.draw-a.d.draw)
  for(const {d,day} of options){
+  if(!d.official&&boardDates.has(day))continue
   const option=new Option('#'+d.draw+' · '+displayDate(d.date)+' · '+siGames[g],d.draw)
   option.dataset.date=day
   select.add(option)
