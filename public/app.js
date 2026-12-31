@@ -144,7 +144,7 @@ function engine(){
  return worker
 }
 let selection=null, cropAttempted=false;
-function unreadable(reason){stopBusy();if(!cropAttempted&&!$('photo').hidden){msg.textContent=reason+' Crop around the whole ticket and try again.';setCrop(true);$('hint').textContent='Include the lottery name, draw number and all ticket numbers.';$('photo').scrollIntoView({block:'nearest'});}else{setCrop(false);msg.textContent=reason+' Unable to verify this ticket. Retake a clearer photo or enter numbers manually.';$('retry').hidden=true;}}
+function unreadable(reason){stopBusy();if(!cropAttempted&&!$('photo').hidden){msg.textContent=reason+' Crop around the whole ticket and try again.';setCrop(true);$('hint').textContent='Include the lottery name, draw number and all ticket numbers.';$('photo').scrollIntoView({block:'nearest'});}else{msg.dataset.kind="retake";setCrop(false);msg.textContent=reason+' Unable to verify this ticket. Retake a clearer photo or enter numbers manually.';$('retry').hidden=true;}}
 const cropActions=document.createElement('div');cropActions.className='row';cropActions.innerHTML='<button type="button" id="applyCrop" disabled>Crop & scan</button><button type="button" id="skipCrop">Use full photo</button>';$('hint').after(cropActions);cropActions.hidden=true;
 $('skipCrop').onclick=()=>{cropAttempted=true;scan(cv,false)};
 $('applyCrop').onclick=()=>{if(!selection)return;cropAttempted=true;const [x,y,w,h]=selection;const pic=document.createElement('canvas');pic.width=Math.round(w*cv.width);pic.height=Math.round(h*cv.height);pic.getContext('2d').drawImage(cv,x*cv.width,y*cv.height,w*cv.width,h*cv.height,0,0,pic.width,pic.height);cv.width=pic.width;cv.height=pic.height;cv.getContext('2d').drawImage(pic,0,0);scan(cv,false)};
@@ -165,11 +165,13 @@ $('rotate').onclick=()=>{
  scan(cv,false)
 }
 function clear(){
+ delete msg.dataset.kind
  setCrop(false);other.reset();entry.setCustomValidity('');game.value=chosen;setMode()
  if(active)release();stopBusy();$('retry').hidden=true;version++;out.replaceChildren();$('details').hidden=true;$('manual').textContent='Enter numbers manually →';$('manual').hidden=false;form.inert=false;form.reset();form.oninput();changeDraw();msg.textContent='';$('check').disabled=false
 }
 $('reset').onclick=$('remove').onclick=()=>{clear();cv.width=1;cv.height=1;$('photo').hidden=true;$('drop').hidden=$('manual').hidden=false;box.hidden=true}
 $('manual').onclick=()=>{
+ out.hidden=true;delete msg.dataset.kind;msg.textContent=''
  setMode();$('details').hidden=false
  if(!game.value){msg.textContent='Choose your lottery to enter numbers.';game.focus();game.scrollIntoView({block:'center'});return}
  ;(game.value==='kapruka'?draw:otherDraw).focus();$('details').scrollIntoView({behavior:'smooth'})
@@ -336,3 +338,43 @@ cv.onpointerup=e=>{
 
 msg.textContent=''
 $('camera').disabled=$('choose').disabled=false
+
+
+;(()=>{
+const arts={"scan":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"48\" y=\"35\" width=\"84\" height=\"73\" rx=\"24\" fill=\"#84b5f4\"/><rect x=\"59\" y=\"50\" width=\"62\" height=\"38\" rx=\"15\" fill=\"#344b76\"/><circle cx=\"76\" cy=\"68\" r=\"6\" fill=\"#c3ffda\"/><circle cx=\"104\" cy=\"68\" r=\"6\" fill=\"#c3ffda\"/><path d=\"M90 35V20\"/><circle cx=\"90\" cy=\"17\" r=\"7\" fill=\"#ffc95b\"/><rect x=\"25\" y=\"106\" width=\"130\" height=\"25\" rx=\"7\" fill=\"white\"/><path class=\"beam\" d=\"M38 118H142\" stroke=\"#39bb99\" stroke-width=\"4\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","win":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#ffdc64\"/><path class=\"arms\" d=\"M48 78Q20 64 25 48M132 78Q158 64 154 48M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><path d=\"M62 63Q72 49 82 63M98 63Q108 49 118 63\" fill=\"none\" stroke-width=\"4\"/><path d=\"M77 78Q90 100 103 78Z\" fill=\"#37483a\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","loss":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#bfa6ee\"/><path class=\"arms\" d=\"M48 78L31 99M132 78L149 99M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><ellipse cx=\"72\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><ellipse cx=\"108\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><path d=\"M80 82Q90 88 100 82\" fill=\"none\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","review":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#ffdc64\"/><path class=\"arms\" d=\"M48 78Q20 64 25 48M132 78Q158 64 154 48M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><ellipse cx=\"72\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><ellipse cx=\"108\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><path d=\"M77 78Q90 100 103 78Z\" fill=\"#37483a\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>"};
+ const details=$('details'), photo=$('photo')
+ let last=''
+ function sync(){
+   let state='home'
+   if(msg.classList.contains('busy')) state='scan'
+   else if(!out.hidden && out.textContent.trim()){
+     state=['win','loss'].includes(out.dataset.result)?out.dataset.result:'review'
+   }else if(msg.dataset.kind==='retake') state='retake'
+   else if(!details.hidden) state='manual'
+   else if(!photo.hidden) state='crop'
+   if(state!==last){
+     document.body.dataset.screen=state
+     last=state
+     window.scrollTo(0,0)
+   }
+   if(state==='scan'||state==='retake'){
+     if(!msg.querySelector('.toon'))msg.insertAdjacentHTML('afterbegin',state==='scan'?arts.scan:arts.review+'<h2>Try a clearer photo</h2>')
+   }
+   if(['win','loss','review'].includes(state)&&!out.querySelector('.toon')){
+     out.insertAdjacentHTML('afterbegin',arts[state])
+     if(state==='win')for(let i=0;i<24;i++){
+       const f=document.createElement('i')
+       f.className='confetti'
+       f.style.cssText='left:'+((i*37)%100)+'%;background:'+['#e77585','#73b995','#8a8bea','#eda42c'][i%4]+';animation-delay:'+(i%6)*.08+'s'
+       out.append(f)
+     }
+     const b=document.createElement('button')
+     b.className='primary'
+     b.textContent='Check another ticket'
+     b.onclick=()=>$('reset').click()
+     out.append(b)
+   }
+ }
+ new MutationObserver(sync).observe(document.querySelector('main'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','data-result','data-kind']})
+ sync()
+})()
