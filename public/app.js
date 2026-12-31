@@ -65,14 +65,14 @@ function showResult(auto=false){
  line('Winning numbers','small')
  let strip=line('');strip.className='balls'
  ;[d.letter,pad(d.superNo),...d.balls.map(pad)].forEach((v,i)=>{let b=document.createElement('span');b.textContent=v;if([l,s,...h][i])b.className='hit';strip.append(b)})
- line(n+' main · Letter '+(l?'✓':'✗')+' · Super '+(s?'✓':'✗'))
- if(p===null)line('Prize table unverified. Check the amount and any special prizes with DLB.','p')
+
+ if(p===null)line('Verify prizes with DLB.','p')
  if(d.draw==='2567'){
  line('Christmas prizes','h4')
  if(serial.some(i=>!i.value))line('Missing codes are unchecked. Add them in ticket details.','small')
  ;['5132102','179623','296490'].forEach((w,i)=>line(serial[i].placeholder+' '+w+' · '+(!serial[i].value?'Unchecked':serial[i].value===w?'Match!':'No match')))
  }
- if(auto)line('Check digits against your ticket.','small')
+ if(auto)line('Confirm scanned digits.','small')
  out.hidden=false
  $('manual').textContent='Edit numbers'
  out.scrollIntoView({block:'nearest',behavior:'smooth'})
@@ -143,7 +143,7 @@ function engine(){
  worker=current
  return worker
 }
-let selection=null, cropAttempted=false;
+let selection=null, cropAttempted=false, savedCrop=null
 function unreadable(reason){
  stopBusy()
  if(!cropAttempted&&!$('photo').hidden)openCrop()
@@ -156,12 +156,12 @@ function unreadable(reason){
 }
 function openCrop(){
  delete msg.dataset.kind
- msg.textContent='Crop the whole ticket'
- $('hint').textContent='Drag corners or draw a box'
+ msg.textContent='Fit the ticket'
  setCrop(true)
+ if(savedCrop)paintCrop(savedCrop)
 }
 $('recrop').onclick=openCrop
-const cropActions=document.createElement('div');cropActions.className='row';cropActions.innerHTML='<button type="button" id="applyCrop" disabled>Crop & scan</button><button type="button" id="skipCrop">Use full photo</button>';$('hint').after(cropActions);cropActions.hidden=true;
+const cropActions=document.createElement('div');cropActions.className='row';cropActions.innerHTML='<button type="button" id="applyCrop" disabled>Crop & scan</button><button type="button" id="skipCrop">Full photo</button>';$('hint').after(cropActions);cropActions.hidden=true;
 $('skipCrop').onclick=()=>{cropAttempted=true;scan(cv,false)};
 function paintCrop(rect){
  selection=rect
@@ -171,6 +171,7 @@ function paintCrop(rect){
 }
 $('applyCrop').onclick=()=>{
  if(!selection||active)return
+ savedCrop=selection.slice()
  const [x,y,w,h]=selection
  const pic=document.createElement('canvas')
  const left=Math.round(x*cv.width),top=Math.round(y*cv.height)
@@ -184,24 +185,24 @@ function setCrop(on){
  start=null
  cropActions.hidden=!on
  cv.classList.toggle('cropping',on)
- $('hint').hidden=!on
+ $('hint').hidden=true
  paintCrop(on?[.08,.08,.84,.84]:null)
 }
-$('crop').onclick=()=>setCrop(true)
+$('crop').onclick=()=>{savedCrop=null;setCrop(true)}
 $('rotate').onclick=()=>{
  if(active)return
  const ctx=cv.getContext('2d'),pic=turn(ctx.getImageData(0,0,cv.width,cv.height))
  cv.width=pic.width;cv.height=pic.height
  ctx.putImageData(new ImageData(new Uint8ClampedArray(pic.data.buffer),pic.width,pic.height),0,0)
- if(selection){const [x,y,w,h]=selection;paintCrop([y,1-x-w,h,w])}
+ if(selection){const [x,y,w,h]=selection;paintCrop([y,Math.max(0,1-x-w),h,w]);savedCrop=selection.slice()}
  else openCrop()
 }
 function clear(){
  delete msg.dataset.kind
  setCrop(false);other.reset();entry.setCustomValidity('');game.value=chosen;setMode()
- if(active)release();stopBusy();$('retry').hidden=true;version++;out.replaceChildren();$('details').hidden=true;$('manual').textContent='Enter manually';$('manual').hidden=false;form.inert=false;form.reset();form.oninput();changeDraw();msg.textContent='';$('check').disabled=false
+ if(active)release();stopBusy();$('retry').hidden=true;version++;out.replaceChildren();$('details').hidden=true;$('manual').textContent='Type numbers';$('manual').hidden=false;form.inert=false;form.reset();form.oninput();changeDraw();msg.textContent='';$('check').disabled=false
 }
-$('reset').onclick=$('remove').onclick=()=>{clear();cv.width=1;cv.height=1;$('photo').hidden=true;$('drop').hidden=$('manual').hidden=false;box.hidden=true}
+$('reset').onclick=$('remove').onclick=()=>{savedCrop=null;clear();cv.width=1;cv.height=1;$('photo').hidden=true;$('drop').hidden=$('manual').hidden=false;box.hidden=true}
 $('manual').onclick=()=>{
  out.hidden=true;delete msg.dataset.kind;msg.textContent=''
  setMode();$('details').hidden=false
@@ -360,10 +361,10 @@ function point(e){let r=cv.getBoundingClientRect();return [Math.min(1,Math.max(0
 cv.onpointerdown=e=>{
  if(active||start||!selection||!cv.classList.contains('cropping'))return
  const [x,y,w,h]=selection,[a,b]=point(e),r=cv.getBoundingClientRect()
- const corner=[x,x+w].find(u=>Math.abs(u-a)*r.width<20)
- const edge=[y,y+h].find(v=>Math.abs(v-b)*r.height<20)
+ const corner=[x,x+w].find(u=>Math.abs(u-a)*r.width<Math.min(22,w*r.width*.35))
+ const edge=[y,y+h].find(v=>Math.abs(v-b)*r.height<Math.min(22,h*r.height*.35))
  const resize=corner!==undefined&&edge!==undefined
- const move=!resize&&Math.abs(a-x-w/2)*r.width<21&&Math.abs(b-y-h/2)*r.height<21
+ const move=!resize&&a>=x&&a<=x+w&&b>=y&&b<=y+h
  cv.setPointerCapture(e.pointerId)
  start={id:e.pointerId,old:selection,move,a,b,x:resize?(corner===x?x+w:x):a,y:resize?(edge===y?y+h:y):b}
 }
@@ -371,7 +372,7 @@ function updateBox(e){
  if(!start||e.pointerId!==start.id)return
  const [a,b]=point(e),{x,y,old,move}=start
  const r=cv.getBoundingClientRect()
- if(Math.hypot((a-start.a)*r.width,(b-start.b)*r.height)<3)return
+ if(Math.hypot((a-start.a)*r.width,(b-start.b)*r.height)<3){paintCrop(old);return}
  if(move){
   const [u,v,w,h]=old
   paintCrop([Math.max(0,Math.min(1-w,u+a-start.a)),Math.max(0,Math.min(1-h,v+b-start.b)),w,h])
