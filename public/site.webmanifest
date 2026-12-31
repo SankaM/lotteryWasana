@@ -1,0 +1,10 @@
+{
+ "name":"ටිකට් මල්ලි · Ticket Malli",
+ "short_name":"ටිකට් මල්ලි",
+ "lang":"si",
+ "start_url":"/",
+ "display":"standalone",
+ "background_color":"#f1f9f2",
+ "theme_color":"#f1f9f2",
+ "icons":[{"src":"/ticket-malli-icon.svg?v=2","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}
