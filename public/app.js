@@ -64,13 +64,24 @@ function showResult(auto=false){
  let strip=line('');strip.className='balls'
  ;[d.letter,pad(d.superNo),...d.balls.map(pad)].forEach((v,i)=>{let b=document.createElement('span');b.textContent=v;if([l,s,...h][i])b.className='hit';strip.append(b)})
 
- line('ත්‍යාග DLB වෙතින් තහවුරු කරගන්න.','p')
  if(d.draw==='2567'){
- line('නත්තල් තෑගි · DLB වෙතින් තහවුරු කරගන්න','h4')
- if(serial.some(i=>!i.value))line('ඇතුළත් නොකළ කේත පරීක්ෂා කළේ නැහැ.','small')
- ;['5132102','179623','296490'].forEach((w,i)=>line(serial[i].placeholder+' '+w+' · '+(!serial[i].value?'පරීක්ෂා කර නැහැ':serial[i].value===w?'ගැළපෙනවා!':'ගැළපෙන්නේ නැහැ')))
+   const winners=['5132102','179623','296490']
+   const gifts=serial.filter((input,i)=>input.value===winners[i])
+   for(const input of gifts){
+     line('★ '+input.placeholder+' · '+input.value,'strong').className='giftWin'
+     out.dataset.result='win'
+   }
+   const panel=line('','details')
+   panel.className='giftDetails'
+   const summary=document.createElement('summary')
+   summary.textContent='නත්තල් තෑගි විස්තර'
+   panel.append(summary)
+   serial.forEach((input,i)=>{
+     const row=document.createElement('div')
+     row.textContent=input.placeholder+' · '+winners[i]+(input.value?(gifts.includes(input)?' ✓':' ×'):' —')
+     panel.append(row)
+   })
  }
- if(auto)line('අංක නිවැරදි දැයි බලන්න.','small')
  out.hidden=false
  $('manual').textContent='අංක වෙනස් කරන්න'
  out.scrollIntoView({block:'nearest',behavior:'smooth'})

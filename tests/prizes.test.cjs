@@ -128,3 +128,11 @@ test('all permutations of a six-digit serial including leading zero',()=>{
  }
  permute('','012345')
 })
+test('Christmas Kapruka regular prizes remain independent from promotional serials',()=>{
+ const d={game:'kapruka',draw:'2567',numbers:['27','43','51','60'],tag:'I',extra:'26'}
+ const t={numbers:['06','27','55','74'],tag:'P',extra:'11'}
+ assert.equal(evaluate(d,t).amount,40)
+ assert.equal(evaluate(d,{...t,tag:'I'}).amount,200)
+ assert.equal(evaluate(d,{...t,numbers:['06','21','55','74']}).amount,0)
+ assert.equal(evaluate(d,d).amount,null)
+})

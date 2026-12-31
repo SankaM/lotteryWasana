@@ -226,7 +226,7 @@ function checkOther(d,r,photo=false){
  const result=TicketPrizes.evaluate(d,r)
  const {n:hits,l:same,x:bonus,first,last,full}=result
  const serial=type==='digits',a=d.numbers,b=r.numbers
- out.dataset.result=result.kind==='estimate'?'win':'unknown'
+ out.dataset.result=result.kind==='estimate'?'win':result.kind==='none'?'loss':'unknown'
  if(result.kind==='invalid'){
    line('අංක නැවත පරීක්ෂා කරන්න.','strong')
    out.hidden=false
@@ -249,18 +249,10 @@ function checkOther(d,r,photo=false){
    if(type!=='super'&&t.extra)ball('('+t.extra+')',bonus)
  }
  line(board+' · '+siGames[d.game]+' #'+d.draw+' · '+displayDate(d.date),'small')
- line(full?'සියල්ල ගැළපෙනවා!':serial?'නිවැරදි ස්ථාන '+hits+' / '+a.length:'ගැළපෙන අංක '+hits+' / '+a.length,'strong')
+ renderPrize(d,result,line('','strong'))
+ if(full)line('සියල්ල ගැළපෙනවා!','small')
  numberRow('ඔබේ ටිකට් එක',r,a)
  numberRow('දිනුම් අංක',d,b)
- if(serial)line('මුලින් · '+first+'    අගින් · '+last)
- if(d.tag)line((type.startsWith('sign')?'ලග්නය':'අකුර')+(same?' ගැළපෙනවා':' ගැළපෙන්නේ නැහැ'))
- if(d.extra)line('අමතර අංකය '+(bonus?'ගැළපෙනවා':'ගැළපෙන්නේ නැහැ'))
- renderPrize(d,result,line('','strong'))
- if(photo)line('අංක නිවැරදි දැයි බලන්න.','small')
- line(board+' වෙතින් තහවුරු කරගන්න. විශේෂ දිනුම් ඇතුළත් නැහැ.','p')
- const link=line('දිනුම් විස්තර','a')
- link.href='https://lotteryresults.lk/results/'+d.game+'/draw-'+d.draw+'/';link.target='_blank';link.rel='noopener'
- line('මූලාශ්‍රය · LotteryResults.lk','small')
  out.hidden=false;el('manual').textContent='අංක වෙනස් කරන්න';out.scrollIntoView({block:'nearest'})
 }
 other.oninput=()=>{entry.setCustomValidity('');el('answer').hidden=true}
@@ -322,18 +314,28 @@ function scanGames(data){
 function renderPrize(d,result,slot){
  const money=value=>'රු. '+value.toLocaleString('en-US',{maximumFractionDigits:2})
  const fallback={
-  none:'සාමාන්‍ය ත්‍යාගයක් ගැළපුණේ නැහැ',
-  special:'විශේෂ ත්‍යාගය මණ්ඩලයෙන් තහවුරු කරගන්න',
-  jackpot:'සුපිරි ත්‍යාග මුදල මණ්ඩලයෙන් තහවුරු කරගන්න',
+  none:'ප්‍රධාන දිනුමක් නැහැ',
+  special:'විශේෂ දිනුම · මුදල තහවුරු වී නැහැ',
+  jackpot:'සුපිරි දිනුම · මුදල තහවුරු වී නැහැ',
   invalid:'අංක නැවත පරීක්ෂා කරන්න'
  }
- slot.textContent=result.kind==='estimate'?'ඇස්තමේන්තුව · '+money(result.amount):fallback[result.kind]
+ function amount(value,label){
+   const caption=document.createElement('span')
+   caption.textContent=label
+   const total=document.createElement('b')
+   total.textContent=money(value)
+   slot.className='prizeCard'
+   slot.replaceChildren(caption,total)
+   slot.parentElement.dataset.result='win'
+ }
+ if(result.kind==='estimate')amount(result.amount,'දිනුම · ඇස්තමේන්තුව')
+ else slot.textContent=fallback[result.kind]
  if(!result.key||catalogue[d.game][0]!=='NLB'||d.game==='ada-sampatha')return
  // Never substitute a lower, partially matching tier when a row is missing.
  const url='/.netlify/functions/tiers?game='+encodeURIComponent(d.game)+'&draw='+encodeURIComponent(d.draw)
  fetch(url,{signal:globalThis.AbortSignal?.timeout?.(12500)})
  .then(res=>res.ok?res.json():null).then(rows=>{
    const value=TicketPrizes.exactTier(result,rows)
-   if(value!==null&&slot.isConnected)slot.textContent='වාරයේ ත්‍යාගය · '+money(value)
+   if(value!==null&&slot.isConnected)amount(value,'දිනුම')
  }).catch(()=>{}) // Keep the explicitly labelled standard estimate or verification prompt.
 }

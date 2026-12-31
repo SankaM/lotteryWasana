@@ -68,8 +68,8 @@ const TicketPrizes=(()=>{
   }
   if(pairGame)return result(pair[g][2*Number(l)+Number(x)][n],joined(key,x&&'Number'))
   if(superGame){
-   // Special Christmas draw has different tiers. Do not substitute ordinary amounts.
-   if(g==='kapruka'&&String(d.draw)==='2567')return result(null,'','special')
+   // Draw 2567 kept standard cash tiers alongside separate Christmas codes. Never infer the special jackpot.
+   if(g==='kapruka'&&String(d.draw)==='2567'&&facts.full)return result(null,'','special')
    if(n===4){
     if(l&&x)return result(null,'Letter and Super Number and 4 Numbers')
     if(x)return g==='mega-power'?result(null,'','special'):result(10000000,'4 Numbers and Super Number')
