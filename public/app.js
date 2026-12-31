@@ -56,10 +56,12 @@ function showResult(auto=false){
  let l=d.letter===$('letter').value.toUpperCase(),s=d.superNo===sn,h=d.balls.map(b=>a.includes(b)),n=h.filter(Boolean).length
  const p=prize(d,n,l,s)
  out.replaceChildren()
+ out.dataset.result=p===null?'unknown':p?'win':'loss'
+ const mascot=document.createElement('div');mascot.className='mascot';mascot.setAttribute('aria-hidden','true');mascot.textContent=p===0?'•　• ︵':'•　• ◡';out.append(mascot)
  const line=(value,tag='div')=>{let el=document.createElement(tag);el.textContent=value;out.append(el);return el}
  game.value='kapruka';setMode();line('Kapruka #'+d.draw+' · '+d.date,'small')
  line(p===null?'Matches only':p?'Rs. '+p.toLocaleString('en-US',{maximumFractionDigits:2}):'No main draw prize','strong')
- line('Your ticket · '+$('letter').value.toUpperCase()+' ('+pad(sn)+') '+a.map(pad).join(' '))
+ line('Your ticket','small');const own=line('');own.className='balls';[$('letter').value.toUpperCase(),pad(sn),...a.map(pad)].forEach((v,i)=>{const b=document.createElement('span');b.textContent=v;if(i===0?l:i===1?s:d.balls.includes(a[i-2]))b.className='hit';own.append(b)})
  line('Winning row · matches in dark green','small')
  let strip=line('');strip.className='balls'
  ;[d.letter,pad(d.superNo),...d.balls.map(pad)].forEach((v,i)=>{let b=document.createElement('span');b.textContent=v;if([l,s,...h][i])b.className='hit';strip.append(b)})
