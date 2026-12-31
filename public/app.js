@@ -62,7 +62,7 @@ function showResult(auto=false){
  game.value='kapruka';setMode();line('Kapruka #'+d.draw+' · '+d.date,'small')
  line(p===null?'Matches only':p?'Rs. '+p.toLocaleString('en-US',{maximumFractionDigits:2}):'No main draw prize','strong')
  line('Your ticket','small');const own=line('');own.className='balls';[$('letter').value.toUpperCase(),pad(sn),...a.map(pad)].forEach((v,i)=>{const b=document.createElement('span');b.textContent=v;if(i===0?l:i===1?s:d.balls.includes(a[i-2]))b.className='hit';own.append(b)})
- line('Winning row · matches in dark green','small')
+ line('Winning numbers','small')
  let strip=line('');strip.className='balls'
  ;[d.letter,pad(d.superNo),...d.balls.map(pad)].forEach((v,i)=>{let b=document.createElement('span');b.textContent=v;if([l,s,...h][i])b.className='hit';strip.append(b)})
  line(n+' main · Letter '+(l?'✓':'✗')+' · Super '+(s?'✓':'✗'))
@@ -72,9 +72,9 @@ function showResult(auto=false){
  if(serial.some(i=>!i.value))line('Missing codes are unchecked. Add them in ticket details.','small')
  ;['5132102','179623','296490'].forEach((w,i)=>line(serial[i].placeholder+' '+w+' · '+(!serial[i].value?'Unchecked':serial[i].value===w?'Match!':'No match')))
  }
- if(auto)line('Photo reading · Check the digits against your original ticket.','small')
+ if(auto)line('Check digits against your ticket.','small')
  out.hidden=false
- $('manual').textContent='Review or correct ticket →'
+ $('manual').textContent='Edit numbers'
  out.scrollIntoView({block:'nearest',behavior:'smooth'})
 }
 form.onsubmit=e=>{
@@ -104,7 +104,7 @@ function busy(label,seconds){
   const elapsed=Math.floor((Date.now()-began)/1000)
   if(id!==version)return
   if(elapsed>=seconds){failScan(id,'This is taking too long. Try again or choose a smaller JPEG.');return}
-  msg.textContent=active.label+(elapsed?' · '+elapsed+'s':'')
+  msg.textContent=elapsed<8?'Reading…':active.label
  }
  active={label,tick:setInterval(update,1000)}
  msg.classList.add('busy')
@@ -144,36 +144,68 @@ function engine(){
  return worker
 }
 let selection=null, cropAttempted=false;
-function unreadable(reason){stopBusy();if(!cropAttempted&&!$('photo').hidden){msg.textContent=reason+' Crop around the whole ticket and try again.';setCrop(true);$('hint').textContent='Include the lottery name, draw number and all ticket numbers.';$('photo').scrollIntoView({block:'nearest'});}else{msg.dataset.kind="retake";setCrop(false);msg.textContent=reason+' Unable to verify this ticket. Retake a clearer photo or enter numbers manually.';$('retry').hidden=true;}}
+function unreadable(reason){
+ stopBusy()
+ if(!cropAttempted&&!$('photo').hidden)openCrop()
+ else{
+   msg.dataset.kind='retake'
+   setCrop(false)
+   msg.textContent='Can’t read this ticket'
+   $('retry').hidden=true
+ }
+}
+function openCrop(){
+ delete msg.dataset.kind
+ msg.textContent='Crop the whole ticket'
+ $('hint').textContent='Drag corners or draw a box'
+ setCrop(true)
+}
+$('recrop').onclick=openCrop
 const cropActions=document.createElement('div');cropActions.className='row';cropActions.innerHTML='<button type="button" id="applyCrop" disabled>Crop & scan</button><button type="button" id="skipCrop">Use full photo</button>';$('hint').after(cropActions);cropActions.hidden=true;
 $('skipCrop').onclick=()=>{cropAttempted=true;scan(cv,false)};
-$('applyCrop').onclick=()=>{if(!selection)return;cropAttempted=true;const [x,y,w,h]=selection;const pic=document.createElement('canvas');pic.width=Math.round(w*cv.width);pic.height=Math.round(h*cv.height);pic.getContext('2d').drawImage(cv,x*cv.width,y*cv.height,w*cv.width,h*cv.height,0,0,pic.width,pic.height);cv.width=pic.width;cv.height=pic.height;cv.getContext('2d').drawImage(pic,0,0);scan(cv,false)};
+function paintCrop(rect){
+ selection=rect
+ box.hidden=!rect
+ $('applyCrop').disabled=!rect
+ if(rect)rect.forEach((v,i)=>box.style[['left','top','width','height'][i]]=v*100+'%')
+}
+$('applyCrop').onclick=()=>{
+ if(!selection||active)return
+ const [x,y,w,h]=selection
+ const pic=document.createElement('canvas')
+ const left=Math.round(x*cv.width),top=Math.round(y*cv.height)
+ pic.width=Math.max(1,Math.round((x+w)*cv.width)-left)
+ pic.height=Math.max(1,Math.round((y+h)*cv.height)-top)
+ pic.getContext('2d').drawImage(cv,-left,-top)
+ cropAttempted=true
+ scan(pic,false)
+}
 function setCrop(on){
- selection=null;cropActions.hidden=!on;$('applyCrop').disabled=true;
- start=null;box.hidden=true
+ start=null
+ cropActions.hidden=!on
  cv.classList.toggle('cropping',on)
  $('hint').hidden=!on
- $('crop').textContent=on?'Cancel crop':'Crop photo'
- $('crop').setAttribute('aria-pressed',String(on))
+ paintCrop(on?[.08,.08,.84,.84]:null)
 }
-$('crop').onclick=()=>{if(active)return;setCrop(!cv.classList.contains('cropping'))}
+$('crop').onclick=()=>setCrop(true)
 $('rotate').onclick=()=>{
  if(active)return
  const ctx=cv.getContext('2d'),pic=turn(ctx.getImageData(0,0,cv.width,cv.height))
  cv.width=pic.width;cv.height=pic.height
  ctx.putImageData(new ImageData(new Uint8ClampedArray(pic.data.buffer),pic.width,pic.height),0,0)
- scan(cv,false)
+ if(selection){const [x,y,w,h]=selection;paintCrop([y,1-x-w,h,w])}
+ else openCrop()
 }
 function clear(){
  delete msg.dataset.kind
  setCrop(false);other.reset();entry.setCustomValidity('');game.value=chosen;setMode()
- if(active)release();stopBusy();$('retry').hidden=true;version++;out.replaceChildren();$('details').hidden=true;$('manual').textContent='Enter numbers manually →';$('manual').hidden=false;form.inert=false;form.reset();form.oninput();changeDraw();msg.textContent='';$('check').disabled=false
+ if(active)release();stopBusy();$('retry').hidden=true;version++;out.replaceChildren();$('details').hidden=true;$('manual').textContent='Enter manually';$('manual').hidden=false;form.inert=false;form.reset();form.oninput();changeDraw();msg.textContent='';$('check').disabled=false
 }
 $('reset').onclick=$('remove').onclick=()=>{clear();cv.width=1;cv.height=1;$('photo').hidden=true;$('drop').hidden=$('manual').hidden=false;box.hidden=true}
 $('manual').onclick=()=>{
  out.hidden=true;delete msg.dataset.kind;msg.textContent=''
  setMode();$('details').hidden=false
- if(!game.value){msg.textContent='Choose your lottery to enter numbers.';game.focus();game.scrollIntoView({block:'center'});return}
+ if(!game.value){msg.textContent='Choose a lottery';game.focus();game.scrollIntoView({block:'center'});return}
  ;(game.value==='kapruka'?draw:otherDraw).focus();$('details').scrollIntoView({behavior:'smooth'})
 }
 let chosen=''
@@ -325,23 +357,38 @@ async function scan(image,crop){
  finally{if(id===version){stopBusy();if(msg.textContent)msg.scrollIntoView({block:'nearest'})}}
 }
 function point(e){let r=cv.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]}
-cv.onpointerdown=e=>{if(active||!cv.classList.contains('cropping'))return;cv.setPointerCapture(e.pointerId);start=point(e);selection=null;$('applyCrop').disabled=true;box.hidden=true}
-function rect(e){let [a,b]=point(e),[x,y]=start;return [Math.min(x,a),Math.min(y,b),Math.abs(x-a),Math.abs(y-b)]}
-cv.onpointermove=e=>{if(!start)return;box.hidden=false;rect(e).forEach((v,i)=>box.style[['left','top','width','height'][i]]=v*100+'%')}
-cv.onpointercancel=()=>{start=null;box.hidden=true}
-cv.onpointerup=e=>{
- if(!start)return
- let [x,y,w,h]=rect(e);start=null
- if(w*cv.width<50||h*cv.height<12){box.hidden=true;return}
- selection=[x,y,w,h];box.hidden=false;selection.forEach((v,i)=>box.style[['left','top','width','height'][i]]=v*100+'%');$('applyCrop').disabled=false
+cv.onpointerdown=e=>{
+ if(active||start||!selection||!cv.classList.contains('cropping'))return
+ const [x,y,w,h]=selection,[a,b]=point(e),r=cv.getBoundingClientRect()
+ const corner=[x,x+w].find(u=>Math.abs(u-a)*r.width<20)
+ const edge=[y,y+h].find(v=>Math.abs(v-b)*r.height<20)
+ const resize=corner!==undefined&&edge!==undefined
+ const move=!resize&&Math.abs(a-x-w/2)*r.width<21&&Math.abs(b-y-h/2)*r.height<21
+ cv.setPointerCapture(e.pointerId)
+ start={id:e.pointerId,old:selection,move,a,b,x:resize?(corner===x?x+w:x):a,y:resize?(edge===y?y+h:y):b}
 }
-
+function updateBox(e){
+ if(!start||e.pointerId!==start.id)return
+ const [a,b]=point(e),{x,y,old,move}=start
+ const r=cv.getBoundingClientRect()
+ if(Math.hypot((a-start.a)*r.width,(b-start.b)*r.height)<3)return
+ if(move){
+  const [u,v,w,h]=old
+  paintCrop([Math.max(0,Math.min(1-w,u+a-start.a)),Math.max(0,Math.min(1-h,v+b-start.b)),w,h])
+ }else if(Math.abs(x-a)*r.width>=18&&Math.abs(y-b)*r.height>=18){
+  paintCrop([Math.min(x,a),Math.min(y,b),Math.abs(x-a),Math.abs(y-b)])
+ }
+}
+cv.onpointermove=updateBox
+cv.onpointercancel=e=>{if(start?.id===e.pointerId){paintCrop(start.old);start=null}}
+cv.onpointerup=e=>{if(start?.id===e.pointerId){updateBox(e);start=null}}
+cv.onlostpointercapture=cv.onpointercancel
 msg.textContent=''
 $('camera').disabled=$('choose').disabled=false
 
 
 ;(()=>{
-const arts={"scan":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"48\" y=\"35\" width=\"84\" height=\"73\" rx=\"24\" fill=\"#84b5f4\"/><rect x=\"59\" y=\"50\" width=\"62\" height=\"38\" rx=\"15\" fill=\"#344b76\"/><circle cx=\"76\" cy=\"68\" r=\"6\" fill=\"#c3ffda\"/><circle cx=\"104\" cy=\"68\" r=\"6\" fill=\"#c3ffda\"/><path d=\"M90 35V20\"/><circle cx=\"90\" cy=\"17\" r=\"7\" fill=\"#ffc95b\"/><rect x=\"25\" y=\"106\" width=\"130\" height=\"25\" rx=\"7\" fill=\"white\"/><path class=\"beam\" d=\"M38 118H142\" stroke=\"#39bb99\" stroke-width=\"4\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","win":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#ffdc64\"/><path class=\"arms\" d=\"M48 78Q20 64 25 48M132 78Q158 64 154 48M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><path d=\"M62 63Q72 49 82 63M98 63Q108 49 118 63\" fill=\"none\" stroke-width=\"4\"/><path d=\"M77 78Q90 100 103 78Z\" fill=\"#37483a\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","loss":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#bfa6ee\"/><path class=\"arms\" d=\"M48 78L31 99M132 78L149 99M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><ellipse cx=\"72\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><ellipse cx=\"108\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><path d=\"M80 82Q90 88 100 82\" fill=\"none\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","review":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#ffdc64\"/><path class=\"arms\" d=\"M48 78Q20 64 25 48M132 78Q158 64 154 48M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><ellipse cx=\"72\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><ellipse cx=\"108\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><path d=\"M77 78Q90 100 103 78Z\" fill=\"#37483a\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>"};
+const arts={"scan":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"48\" y=\"35\" width=\"84\" height=\"73\" rx=\"24\" fill=\"#84b5f4\"/><rect x=\"59\" y=\"50\" width=\"62\" height=\"38\" rx=\"15\" fill=\"#344b76\"/><circle cx=\"76\" cy=\"68\" r=\"6\" fill=\"#c3ffda\"/><circle cx=\"104\" cy=\"68\" r=\"6\" fill=\"#c3ffda\"/><path d=\"M90 35V20\"/><circle cx=\"90\" cy=\"17\" r=\"7\" fill=\"#ffc95b\"/><rect x=\"25\" y=\"106\" width=\"130\" height=\"25\" rx=\"7\" fill=\"white\"/><path class=\"beam\" d=\"M38 118H142\" stroke=\"#39bb99\" stroke-width=\"4\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","win":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#ffdc64\"/><path class=\"arms\" d=\"M48 78Q20 64 25 48M132 78Q158 64 154 48M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><path d=\"M62 63Q72 49 82 63M98 63Q108 49 118 63\" fill=\"none\" stroke-width=\"4\"/><path d=\"M77 78Q90 100 103 78Z\" fill=\"#37483a\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","loss":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#bfa6ee\"/><path class=\"arms\" d=\"M48 78L31 99M132 78L149 99M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><ellipse cx=\"72\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><ellipse cx=\"108\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><path d=\"M80 82Q90 88 100 82\" fill=\"none\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","review":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#9adcff\"/><path class=\"arms\" d=\"M48 78Q20 64 25 48M132 78Q158 64 154 48M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><ellipse cx=\"72\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><ellipse cx=\"108\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><path d=\"M77 78Q90 100 103 78Z\" fill=\"#37483a\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><g fill=\"none\"><circle cx=\"72\" cy=\"59\" r=\"14\"/><circle cx=\"108\" cy=\"59\" r=\"14\"/><path d=\"M86 58h8\"/></g></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","retake":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#ffac85\"/><path class=\"arms\" d=\"M48 78Q20 64 25 48M132 78Q158 64 154 48M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><path d=\"M65 53l13 12m0-12L65 65m36-12 13 12m0-12-13 12\" stroke-width=\"5\"/><ellipse cx=\"90\" cy=\"82\" rx=\"7\" ry=\"9\" fill=\"#37483a\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>","manual":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"true\"><ellipse cx=\"90\" cy=\"131\" rx=\"47\" ry=\"7\" fill=\"#000\" opacity=\".1\"/><g class=\"toon-body\" stroke=\"#37483a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 25H132V48Q112 57 132 66V105H48V66Q68 57 48 48Z\" fill=\"#92e4ba\"/><path class=\"arms\" d=\"M48 78Q20 64 25 48M132 78Q158 64 154 48M70 105L63 123M110 105L117 123\" stroke-width=\"5\" fill=\"none\"/><ellipse cx=\"72\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><ellipse cx=\"108\" cy=\"59\" rx=\"6\" ry=\"9\" fill=\"#37483a\"/><path d=\"M77 78Q90 100 103 78Z\" fill=\"#37483a\"/><circle cx=\"62\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><circle cx=\"118\" cy=\"76\" r=\"5\" fill=\"#f29a85\" stroke=\"none\"/><g transform=\"rotate(23 153 48)\"><rect x=\"146\" y=\"9\" width=\"14\" height=\"55\" rx=\"4\" fill=\"#ffd658\"/><path d=\"M146 64l7 14 7-14Z\" fill=\"#fff\"/><path d=\"M146 20h14\"/></g></g><path class=\"spark\" d=\"M24 16V34M15 25H33M151 13V31M142 22H160\" stroke=\"#e3aa38\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>"};
  const details=$('details'), photo=$('photo')
  let last=''
  function sync(){
@@ -354,11 +401,11 @@ const arts={"scan":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"tr
    else if(!photo.hidden) state='crop'
    if(state!==last){
      document.body.dataset.screen=state
+     const art=$('scene')
+     art.innerHTML=({scan:arts.scan,retake:arts.retake,manual:arts.manual,crop:arts.scan})[state]||''
+     art.hidden=!art.firstChild
      last=state
      window.scrollTo(0,0)
-   }
-   if(state==='scan'||state==='retake'){
-     if(!msg.querySelector('.toon'))msg.insertAdjacentHTML('afterbegin',state==='scan'?arts.scan:arts.review+'<h2>Try a clearer photo</h2>')
    }
    if(['win','loss','review'].includes(state)&&!out.querySelector('.toon')){
      out.insertAdjacentHTML('afterbegin',arts[state])
@@ -370,7 +417,7 @@ const arts={"scan":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"tr
      }
      const b=document.createElement('button')
      b.className='primary'
-     b.textContent='Check another ticket'
+     b.textContent='Scan another'
      b.onclick=()=>$('reset').click()
      out.append(b)
    }
@@ -378,3 +425,22 @@ const arts={"scan":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"tr
  new MutationObserver(sync).observe(document.querySelector('main'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','data-result','data-kind']})
  sync()
 })()
+
+// Some mobile browsers suppress the first synthetic click after a canvas drag.
+// Handle short taps once and leave scrolling, keyboard and mouse clicks native.
+for(const button of [$('rotate'),$('crop'),$('applyCrop'),$('skipCrop'),$('recrop')]){
+ let finger
+ button.addEventListener('touchstart',e=>{
+   finger=e.touches.length===1?e.touches[0]:null
+ },{passive:true})
+ button.addEventListener('touchcancel',()=>{finger=null})
+ button.addEventListener('touchend',e=>{
+   const end=e.changedTouches[0],begin=finger
+   finger=null
+   if(!begin||!e.cancelable||e.touches.length||begin.identifier!==end.identifier)return
+   if(Math.hypot(end.clientX-begin.clientX,end.clientY-begin.clientY)>10)return
+   if(!button.contains(document.elementFromPoint(end.clientX,end.clientY)))return
+   e.preventDefault()
+   button.click()
+ },{passive:false})
+}
