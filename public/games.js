@@ -41,7 +41,71 @@ for(const board of ['NLB','DLB']){
 }
 for(const name of signs)el('sign').add(new Option(siSigns[name],name))
 const compactGame=t=>t.toUpperCase().replace(/[^A-Z]/g,'')
-function addDraws(data){
+// Only actual result records make options. Never interpolate missing dates or draw IDs.
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+const monthlyResults=new Map(),inFlight=new Map()
+function colomboToday(){
+ return new Date(Date.now()+19800000).toISOString().slice(0,10)
+}
+function resultDay(d){
+ const match=/^(20\d\d)-([A-Z][a-z]{2})-(\d{2})$/.exec(d.date)
+ if(!match||!/^\d{1,5}$/.test(d.draw)||+d.draw<1)return ''
+ const iso=match[1]+'-'+String(months.indexOf(match[2])+1).padStart(2,'0')+'-'+match[3]
+ const date=new Date(iso+'T00:00:00Z')
+ return Number.isFinite(+date)&&date.toISOString().startsWith(iso)&&iso<=colomboToday()?iso:''
+}
+function drawOptions(select,g,records){
+ const previous=select.dataset.game===g?select.value:''
+ const oldDate=select.selectedOptions[0]?.dataset.date
+ select.dataset.game=g
+ select.length=1
+ const options=[]
+ for(const d of records){
+  if(d.game!==g)continue
+  const day=resultDay(d)
+  if(!day)continue
+  const listed=monthlyResults.get(g+':'+day.slice(0,7))
+  if(listed&&!listed.has(d.draw+':'+day))continue
+  options.push({d,day})
+ }
+ options.sort((a,b)=>b.day.localeCompare(a.day)||b.d.draw-a.d.draw)
+ for(const {d,day} of options){
+  const option=new Option('#'+d.draw+' · '+displayDate(d.date)+' · '+siGames[g],d.draw)
+  option.dataset.date=day
+  select.add(option)
+  if(d.draw===previous&&day===oldDate)option.selected=true
+ }
+ if(previous&&select.value!==previous)select.dispatchEvent(new Event('change'))
+}
+function fetchDrawMonth(g,month){
+ const key=g+':'+month
+ if(inFlight.has(key))return inFlight.get(key)
+ const job=(async()=>{
+  const res=await fetch('/.netlify/functions/lotteries?game='+g+'&month='+month,{signal:globalThis.AbortSignal?.timeout?.(15000)})
+  if(!res.ok)throw Error('archive unavailable')
+  const data=await res.json()
+  const valid=data.filter(d=>d.game===g&&resultDay(d).startsWith(month+'-')&&TicketPrizes.evaluate(d,d).full)
+  if(!valid.length)throw Error('empty archive')
+  const pairs=new Set(valid.map(d=>d.draw+':'+resultDay(d)))
+  if(new Set(valid.map(d=>d.draw)).size!==pairs.size)throw Error('conflicting draws')
+  monthlyResults.set(key,pairs)
+  addDraws(valid,true)
+ })()
+ inFlight.set(key,job)
+ job.catch(()=>inFlight.delete(key))
+ return job
+}
+async function loadManualDraws(){
+ const g=game.value
+ if(!g||el('details').hidden)return
+ await ready
+ if(game.value!==g||el('details').hidden)return
+ const [year,month]=colomboToday().split('-').map(Number)
+ const requests=[0,1,2,3].map(offset=>fetchDrawMonth(g,new Date(Date.UTC(year,month-1-offset,1)).toISOString().slice(0,7)))
+ await Promise.allSettled(requests)
+}
+
+function addDraws(data,monthly=false){
  let kap=[]
  for(const d of data){
  const f=catalogue[d.game]
@@ -51,9 +115,9 @@ function addDraws(data){
  if(type.startsWith('sign')?!signs.includes(d.tag):type==='plain'?d.tag!=='':!/^[A-Z]$/.test(d.tag))continue
  if((['extra','super','signExtra'].includes(type)?!/^\d\d$/.test(d.extra):!!d.extra))continue
  const key=d.game+':'+d.draw
- if(archive.has(key))continue
+ if(archive.has(key)&&!monthly)continue
  archive.set(key,d)
- if(d.game==='kapruka')kap.push({archive:true,draw:d.draw,date:d.date,letter:d.tag,superNo:+d.extra,balls:d.numbers.map(Number)})
+ if(d.game==='kapruka')kap.push({archive:true,monthly,draw:d.draw,date:d.date,letter:d.tag,superNo:+d.extra,balls:d.numbers.map(Number)})
  }
  if(kap.length)populate(kap)
  el('coverage').textContent=new Set([...archive.values()].map(d=>d.game)).size+' games · '+archive.size+' saved draws · Select a game if needed'
@@ -61,13 +125,12 @@ function addDraws(data){
 }
 function refreshOptions(){
  const selected=game.value
- const old=otherDraw.dataset.game===selected?otherDraw.value:''
- otherDraw.dataset.game=selected
- otherDraw.length=1
- if(!selected||selected==='kapruka')return
- otherDraw.options[0].textContent='දිනුම් වාරය තෝරන්න'
- for(const d of [...archive.values()].filter(v=>v.game===selected).sort((a,b)=>+b.draw-+a.draw))otherDraw.add(new Option('#'+d.draw+' · '+displayDate(d.date),d.draw))
- if(old&&archive.has(selected+':'+old))otherDraw.value=old
+ if(!selected||selected==='kapruka'){
+  otherDraw.length=1
+  otherDraw.dataset.game=''
+  return
+ }
+ drawOptions(otherDraw,selected,archive.values())
 }
 function setMode(){
  const g=game.value
