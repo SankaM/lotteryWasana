@@ -237,6 +237,8 @@ $('capture').onchange=$('file').onchange=async e=>{
  const k=Math.min(3,1440/Math.max(img.naturalWidth,img.naturalHeight))
  cv.width=Math.max(1,Math.round(img.naturalWidth*k));cv.height=Math.max(1,Math.round(img.naturalHeight*k))
  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height)
+ if(await window.readPhotoQR?.(cv,()=>id===version))return
+ if(id!==version)return
  $('photo').hidden=false;$('drop').hidden=true
  stopBusy()
  await scan(cv,false)
