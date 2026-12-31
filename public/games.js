@@ -104,7 +104,7 @@ function rowFor(g,raw,sign=''){
 function checkOther(d,r,photo=false){
  const [board,name,type]=catalogue[d.game]
  const out=el('answer')
- out.replaceChildren()
+ out.replaceChildren();out.dataset.result="unknown"
  const line=(s,tag='div')=>{const p=document.createElement(tag);p.textContent=s;out.append(p);return p}
  const same=d.tag&&d.tag===r.tag,bonus=d.extra&&d.extra===r.extra
  const serial=type==='digits',a=d.numbers,b=r.numbers
