@@ -143,10 +143,11 @@ function engine(){
  worker=current
  return worker
 }
-let selection=null;
+let selection=null, cropAttempted=false;
+function unreadable(reason){stopBusy();if(!cropAttempted&&!$('photo').hidden){msg.textContent=reason+' Crop around the whole ticket and try again.';setCrop(true);$('hint').textContent='Include the lottery name, draw number and all ticket numbers.';$('photo').scrollIntoView({block:'nearest'});}else{setCrop(false);msg.textContent=reason+' Unable to verify this ticket. Retake a clearer photo or enter numbers manually.';$('retry').hidden=true;}}
 const cropActions=document.createElement('div');cropActions.className='row';cropActions.innerHTML='<button type="button" id="applyCrop" disabled>Crop & scan</button><button type="button" id="skipCrop">Use full photo</button>';$('hint').after(cropActions);cropActions.hidden=true;
-$('skipCrop').onclick=()=>scan(cv,false);
-$('applyCrop').onclick=()=>{if(!selection)return;const [x,y,w,h]=selection;const pic=document.createElement('canvas');pic.width=Math.round(w*cv.width);pic.height=Math.round(h*cv.height);pic.getContext('2d').drawImage(cv,x*cv.width,y*cv.height,w*cv.width,h*cv.height,0,0,pic.width,pic.height);cv.width=pic.width;cv.height=pic.height;cv.getContext('2d').drawImage(pic,0,0);scan(cv,false)};
+$('skipCrop').onclick=()=>{cropAttempted=true;scan(cv,false)};
+$('applyCrop').onclick=()=>{if(!selection)return;cropAttempted=true;const [x,y,w,h]=selection;const pic=document.createElement('canvas');pic.width=Math.round(w*cv.width);pic.height=Math.round(h*cv.height);pic.getContext('2d').drawImage(cv,x*cv.width,y*cv.height,w*cv.width,h*cv.height,0,0,pic.width,pic.height);cv.width=pic.width;cv.height=pic.height;cv.getContext('2d').drawImage(pic,0,0);scan(cv,false)};
 function setCrop(on){
  selection=null;cropActions.hidden=!on;$('applyCrop').disabled=true;
  start=null;box.hidden=true
@@ -190,6 +191,7 @@ $('capture').onchange=$('file').onchange=async e=>{
  const input=e.target,f=input.files[0]
  if(!f)return
  $('reset').click()
+ cropAttempted=false;
  if(f.size>15*1024*1024){msg.textContent='Choose an image under 15 MB.';input.value='';return}
  const id=version
  busy('Opening your photo…',18)
@@ -204,8 +206,7 @@ $('capture').onchange=$('file').onchange=async e=>{
  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height)
  $('photo').hidden=false;$('drop').hidden=true
  stopBusy()
- setCrop(true);$('hint').textContent='Drag around the whole ticket, including the draw number. Then tap Crop & scan.';
- $('photo').scrollIntoView({block:'nearest'})
+ await scan(cv,false)
  }catch{failScan(id,'Could not open this image. Try a JPEG, PNG or screenshot.')}
  finally{if(url)URL.revokeObjectURL(url);if(input.files[0]===f)input.value=''}
 }
@@ -258,11 +259,11 @@ async function scan(image,crop){
  state=scanGames(data)
  }
  if(state===true)return
- if(state){msg.textContent=state;$('details').hidden=!game.value;return}
+ if(state){unreadable(state);return}
  }
  if(game.value&&game.value!=='kapruka'){
  if(crop&&rowFor(game.value,text.trim(),el('sign').value))entry.value=text.trim()
- msg.textContent='Choose your draw and review the ticket row below.';$('details').hidden=false;return
+ unreadable('Could not verify the draw and ticket numbers.');return
  }
  if(!rows.size)await refreshed
  if(id!==version)return
@@ -293,7 +294,7 @@ async function scan(image,crop){
  const m=line.trim().match(/^([A-Z])\s*\(?\s*(\d\d)\s*\)?\s*(\d\d)\s*(\d\d)\s*(\d\d)\s*(\d\d)$/)
  if(m)matches.push(m)
  }
- const retry=reason=>{msg.textContent=reason+' Retake a clear photo of one flat ticket or enter the details below.'}
+ const retry=reason=>unreadable(reason)
  if(matches.length!==1||ids.length>1||unique.size>1||dates.length>1){
  retry(matches.length>1||ids.length>1?'More than one ticket may be visible.':'Couldn’t read a complete ticket.')
  return
@@ -318,7 +319,7 @@ async function scan(image,crop){
  }
  msg.textContent=''
  showResult(true)
- }catch{failScan(id,'The scan failed. Retry or enter your numbers manually.')}
+ }catch{if(id===version)unreadable('The scan failed.')}
  finally{if(id===version){stopBusy();if(msg.textContent)msg.scrollIntoView({block:'nearest'})}}
 }
 function point(e){let r=cv.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]}
