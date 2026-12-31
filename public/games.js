@@ -113,11 +113,26 @@ function checkOther(d,r,photo=false){
  while(first<a.length&&a[first]===b[first])first++
  while(last<a.length&&a[a.length-1-last]===b[b.length-1-last])last++
  const full=hits===a.length&&(!d.tag||same)&&(!d.extra||bonus)
- const show=t=>[t.tag,...(type==='super'?['('+t.extra+')']:[]),...t.numbers,...(type!=='super'&&t.extra?['('+t.extra+')']:[])].filter(Boolean).join(' ')
+ function numberRow(title,t,compare){
+   line(title,'small')
+   const strip=line('')
+   strip.className='balls'
+   function ball(value,match){
+     const item=document.createElement('span')
+     item.textContent=value
+     if(match)item.classList.add('hit')
+     if(String(value).length>2)item.classList.add('long')
+     strip.append(item)
+   }
+   if(t.tag)ball(t.tag,same)
+   if(type==='super')ball('('+t.extra+')',bonus)
+   t.numbers.forEach((v,i)=>ball(v,serial?v===compare[i]:compare.includes(v)))
+   if(type!=='super'&&t.extra)ball('('+t.extra+')',bonus)
+ }
  line(board+' · '+name+' #'+d.draw+' · '+d.date,'small')
  line(full?'Full main row matches':serial?hits+' of '+a.length+' digits in position':hits+' of '+a.length+' numbers match','strong')
- line('Your ticket · '+show(r))
- line('Winning row · '+show(d))
+ numberRow('Your ticket',r,a)
+ numberRow('Winning row',d,b)
  if(serial)line('Matching start · '+first+'    Matching end · '+last)
  if(d.tag)line((type.startsWith('sign')?'Zodiac':'Letter')+(same?' matches':' differs'))
  if(d.extra)line('Bonus number '+(bonus?'matches':'differs'))
@@ -244,3 +259,4 @@ function lookupTier(d,n,l,b,first,last,slot){
  slot.textContent='Possible main prize · Rs. '+Math.max(...hits.map(t=>t[1])).toLocaleString('en-US')+' · Highest matching tier'
  }).catch(()=>{slot.textContent='Prize amount unavailable. See the draw details below.'})
 }
+
