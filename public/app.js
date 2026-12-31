@@ -10,7 +10,7 @@ function fields(id,names){
  input.required=id==='numbers';$(id).append(input);return input
  })
 }
-const balls=fields('numbers',['First','Second','Third','Fourth']),serial=fields('serials',['Car','Bike','Cash'])
+const balls=fields('numbers',['පළමු අංකය','දෙවන අංකය','තුන්වන අංකය','හතරවන අංකය']),serial=fields('serials',['කාර්','බයික්','මුදල්'])
 function populate(data){
  let current=draw.value
  for(const d of data){
@@ -18,7 +18,7 @@ function populate(data){
   if(!rows.has(d.draw)||!d.archive)rows.set(d.draw,d)
  }
  draw.length=1
- for(let d of [...rows.values()].sort((a,b)=>b.draw-a.draw))draw.add(new Option('#'+d.draw+' · '+d.date,d.draw))
+ for(let d of [...rows.values()].sort((a,b)=>b.draw-a.draw))draw.add(new Option('#'+d.draw+' · '+displayDate(d.date),d.draw))
  draw.value=current
 }
 const kapReady=fetch('/draws.json',{signal:globalThis.AbortSignal?.timeout?.(10000)}).then(r=>r.json()).then(populate).catch(()=>{})
@@ -62,30 +62,30 @@ function showResult(auto=false){
  out.dataset.result=p===null?'unknown':p?'win':'loss'
  const mascot=document.createElement('div');mascot.className='mascot';mascot.setAttribute('aria-hidden','true');mascot.textContent=p===0?'•　• ︵':'•　• ◡';out.append(mascot)
  const line=(value,tag='div')=>{let el=document.createElement(tag);el.textContent=value;out.append(el);return el}
- game.value='kapruka';setMode();line('Kapruka #'+d.draw+' · '+d.date,'small')
- line(p===null?'Matches only':p?'Rs. '+p.toLocaleString('en-US',{maximumFractionDigits:2}):'No main draw prize','strong')
- line('Your ticket','small');const own=line('');own.className='balls';[$('letter').value.toUpperCase(),pad(sn),...a.map(pad)].forEach((v,i)=>{const b=document.createElement('span');b.textContent=v;if(i===0?l:i===1?s:d.balls.includes(a[i-2]))b.className='hit';own.append(b)})
- line('Winning numbers','small')
+ game.value='kapruka';setMode();line('කප්රුක #'+d.draw+' · '+displayDate(d.date),'small')
+ line(p===null?'ගැළපෙන අංක පමණයි':p?'රු. '+p.toLocaleString('en-US',{maximumFractionDigits:2}):'ප්‍රධාන දිනුමක් නැහැ','strong')
+ line('ඔබේ ටිකට් එක','small');const own=line('');own.className='balls';[$('letter').value.toUpperCase(),pad(sn),...a.map(pad)].forEach((v,i)=>{const b=document.createElement('span');b.textContent=v;if(i===0?l:i===1?s:d.balls.includes(a[i-2]))b.className='hit';own.append(b)})
+ line('දිනුම් අංක','small')
  let strip=line('');strip.className='balls'
  ;[d.letter,pad(d.superNo),...d.balls.map(pad)].forEach((v,i)=>{let b=document.createElement('span');b.textContent=v;if([l,s,...h][i])b.className='hit';strip.append(b)})
 
- if(p===null)line('Verify prizes with DLB.','p')
+ if(p===null)line('ත්‍යාග DLB වෙතින් තහවුරු කරගන්න.','p')
  if(d.draw==='2567'){
- line('Christmas prizes','h4')
- if(serial.some(i=>!i.value))line('Missing codes are unchecked. Add them in ticket details.','small')
- ;['5132102','179623','296490'].forEach((w,i)=>line(serial[i].placeholder+' '+w+' · '+(!serial[i].value?'Unchecked':serial[i].value===w?'Match!':'No match')))
+ line('නත්තල් තෑගි','h4')
+ if(serial.some(i=>!i.value))line('ඇතුළත් නොකළ කේත පරීක්ෂා කළේ නැහැ.','small')
+ ;['5132102','179623','296490'].forEach((w,i)=>line(serial[i].placeholder+' '+w+' · '+(!serial[i].value?'පරීක්ෂා කර නැහැ':serial[i].value===w?'ගැළපෙනවා!':'ගැළපෙන්නේ නැහැ')))
  }
- if(auto)line('Confirm scanned digits.','small')
+ if(auto)line('අංක නිවැරදි දැයි බලන්න.','small')
  out.hidden=false
- $('manual').textContent='Edit numbers'
+ $('manual').textContent='අංක වෙනස් කරන්න'
  out.scrollIntoView({block:'nearest',behavior:'smooth'})
 }
 form.onsubmit=e=>{
  e.preventDefault()
  const d=rows.get(draw.value),a=balls.map(i=>+i.value),sn=+$('super').value
  if(!d)return
- if(sn<1||sn>40)$('super').setCustomValidity('Use a super number from 1 to 40.')
- if(new Set(a).size!==4||a.some(x=>x<1||x>77))balls[0].setCustomValidity('Enter four different numbers from 1 to 77.')
+ if(sn<1||sn>40)$('super').setCustomValidity('සුපිරි අංකය 1 සිට 40 දක්වා විය යුතුයි.')
+ if(new Set(a).size!==4||a.some(x=>x<1||x>77))balls[0].setCustomValidity('1 සිට 77 දක්වා වෙනස් අංක හතරක් ඇතුළත් කරන්න.')
  if(!form.reportValidity())return
  msg.textContent=''
  showResult()
@@ -106,8 +106,8 @@ function busy(label,seconds){
  const update=()=>{
   const elapsed=Math.floor((Date.now()-began)/1000)
   if(id!==version)return
-  if(elapsed>=seconds){failScan(id,'This is taking too long. Try again or choose a smaller JPEG.');return}
-  msg.textContent=elapsed<8?'Reading…':active.label
+  if(elapsed>=seconds){failScan(id,'කාලය ඉක්මවා ගියා. කුඩා ෆොටෝ එකකින් යළි උත්සාහ කරන්න.');return}
+  msg.textContent=elapsed<8?'කියවමින්…':active.label
  }
  active={label,tick:setInterval(update,1000)}
  msg.classList.add('busy')
@@ -138,10 +138,10 @@ function engine(){
  workerBlobURL:false,cacheMethod:'none',
  logger:m=>{
  if(!active||worker!==current)return
- if(m.status==='recognizing text')active.label='Reading ticket · '+Math.round(100*m.progress)+'%'
- else if(m.status.includes('language'))active.label='Loading number recognition…'
- else active.label='Preparing scanner…'
- },errorHandler:()=>{if(worker===current&&active)failScan(version,'The scanner could not load. Check your connection and retry.')}
+ if(m.status==='recognizing text')active.label='කියවමින් · '+Math.round(100*m.progress)+'%'
+ else if(m.status.includes('language'))active.label='අංක හඳුනාගන්න සූදානම් වෙමින්…'
+ else active.label='සූදානම් වෙමින්…'
+ },errorHandler:()=>{if(worker===current&&active)failScan(version,'අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කර යළි උත්සාහ කරන්න.')}
  })
  worker=current
  return worker
@@ -153,18 +153,18 @@ function unreadable(reason){
  else{
    msg.dataset.kind='retake'
    setCrop(false)
-   msg.textContent='Can’t read this ticket'
+   msg.textContent='ටිකට් එක කියවන්න බැරි වුණා'
    $('retry').hidden=true
  }
 }
 function openCrop(){
  delete msg.dataset.kind
- msg.textContent='Fit the ticket'
+ msg.textContent='ටිකට් එක රාමුවට ගන්න'
  setCrop(true)
  if(savedCrop)paintCrop(savedCrop)
 }
 $('recrop').onclick=openCrop
-const cropActions=document.createElement('div');cropActions.className='row';cropActions.innerHTML='<button type="button" id="applyCrop" disabled>Crop & scan</button><button type="button" id="skipCrop">Full photo</button>';$('hint').after(cropActions);cropActions.hidden=true;
+const cropActions=document.createElement('div');cropActions.className='row';cropActions.innerHTML='<button type="button" id="applyCrop" disabled>කපා බලන්න</button><button type="button" id="skipCrop">මුළු ෆොටෝ එක</button>';$('hint').after(cropActions);cropActions.hidden=true;
 $('skipCrop').onclick=()=>{cropAttempted=true;scan(cv,false)};
 function paintCrop(rect){
  selection=rect
@@ -203,13 +203,13 @@ $('rotate').onclick=()=>{
 function clear(){
  delete msg.dataset.kind
  setCrop(false);other.reset();entry.setCustomValidity('');game.value=chosen;setMode()
- if(active)release();stopBusy();$('retry').hidden=true;version++;out.replaceChildren();$('details').hidden=true;$('manual').textContent='Type numbers';$('manual').hidden=false;form.inert=false;form.reset();form.oninput();changeDraw();msg.textContent='';$('check').disabled=false
+ if(active)release();stopBusy();$('retry').hidden=true;version++;out.replaceChildren();$('details').hidden=true;$('manual').textContent='අංක ඇතුළත් කරන්න';$('manual').hidden=false;form.inert=false;form.reset();form.oninput();changeDraw();msg.textContent='';$('check').disabled=false
 }
 $('reset').onclick=$('remove').onclick=()=>{savedCrop=null;clear();cv.width=1;cv.height=1;$('photo').hidden=true;$('drop').hidden=$('manual').hidden=false;box.hidden=true}
 $('manual').onclick=()=>{
  out.hidden=true;delete msg.dataset.kind;msg.textContent=''
  setMode();$('details').hidden=false
- if(!game.value){msg.textContent='Choose a lottery';game.focus();game.scrollIntoView({block:'center'});return}
+ if(!game.value){msg.textContent='ලොතරැයිය තෝරන්න';game.focus();game.scrollIntoView({block:'center'});return}
  ;$('details').scrollIntoView({behavior:'smooth'})
 }
 let chosen=''
@@ -230,9 +230,9 @@ $('capture').onchange=$('file').onchange=async e=>{
  if(!f)return
  $('reset').click()
  cropAttempted=false;
- if(f.size>15*1024*1024){msg.textContent='Choose an image under 15 MB.';input.value='';return}
+ if(f.size>15*1024*1024){msg.textContent='15 MB ට අඩු ෆොටෝ එකක් තෝරන්න.';input.value='';return}
  const id=version
- busy('Opening your photo…',18)
+ busy('ෆොටෝ එක විවෘත කරමින්…',18)
  let url
  try{
  const img=new Image()
@@ -245,13 +245,13 @@ $('capture').onchange=$('file').onchange=async e=>{
  $('photo').hidden=false;$('drop').hidden=true
  stopBusy()
  await scan(cv,false)
- }catch{failScan(id,'Could not open this image. Try a JPEG, PNG or screenshot.')}
+ }catch{failScan(id,'ෆොටෝ එක විවෘත කළ නොහැකියි. JPEG හෝ PNG එකක් තෝරන්න.')}
  finally{if(url)URL.revokeObjectURL(url);if(input.files[0]===f)input.value=''}
 }
 async function scan(image,crop){
  const prev=draw.value;clear();if(crop){draw.value=prev;changeDraw()}
  let id=version
- busy('Preparing scanner…',55)
+ busy('සූදානම් වෙමින්…',55)
  try{
  if(!window.Tesseract){
    await new Promise((resolve,reject)=>{
@@ -264,7 +264,7 @@ async function scan(image,crop){
  if(id!==version)return
  const w=await engine()
  if(id!==version)return
- active.label='Reading your ticket…'
+ active.label='ටිකට් එක කියවමින්…'
  await w.setParameters({tessedit_pageseg_mode:crop?'7':'11',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789() /-'})
  if((!game.value||['kapruka','mega-power'].includes(game.value))&&!crop&&typeof readLayout==="function"&&Math.min(image.width,image.height)>400&&image.width<image.height*2.1){
  const detectedRow=await readLayout(image,w,id)
@@ -288,7 +288,7 @@ async function scan(image,crop){
  const {data}=await w.recognize(image,{}, {text:true,blocks:true})
  const {text,blocks}=data
  if(id!==version)return
- active.label='Checking draw results…';await ready
+ active.label='දිනුම් බලමින්…';await ready
  if(!crop){
  let state=scanGames(data)
  if(state!==true&&game.value&&game.value!=='kapruka'){
@@ -305,7 +305,7 @@ async function scan(image,crop){
  }
  if(!rows.size)await refreshed
  if(id!==version)return
- if(!rows.size){failScan(id,'Draw results are unavailable. Check your connection and try again.');return}
+ if(!rows.size){failScan(id,'ප්‍රතිඵල ලබාගන්න බැරි වුණා. නැවත උත්සාහ කරන්න.');return}
  const lines=(blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines))
  const words=lines.flatMap(l=>l.words)
  const detected=[...text.matchAll(/(?:^|[^0-9])([2-9]\d{3})(?!\d)/g)].map(x=>x[1]).filter(x=>!/^20\d\d$/.test(x))
@@ -421,7 +421,7 @@ const arts={"scan":"<svg class=\"toon\" viewBox=\"0 0 180 145\" aria-hidden=\"tr
      }
      const b=document.createElement('button')
      b.className='primary'
-     b.textContent='Scan another'
+     b.textContent='තව ටිකට් එකක් බලමු'
      b.onclick=()=>$('reset').click()
      out.append(b)
    }
