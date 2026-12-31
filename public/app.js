@@ -13,7 +13,10 @@ function fields(id,names){
 const balls=fields('numbers',['First','Second','Third','Fourth']),serial=fields('serials',['Car','Bike','Cash'])
 function populate(data){
  let current=draw.value
- for(let d of data)if(!rows.has(d.draw)||!d.archive)rows.set(d.draw,d)
+ for(const d of data){
+  if(d.game&&d.game!=='kapruka')continue
+  if(!rows.has(d.draw)||!d.archive)rows.set(d.draw,d)
+ }
  draw.length=1
  for(let d of [...rows.values()].sort((a,b)=>b.draw-a.draw))draw.add(new Option('#'+d.draw+' · '+d.date,d.draw))
  draw.value=current
