@@ -210,7 +210,7 @@ $('manual').onclick=()=>{
  out.hidden=true;delete msg.dataset.kind;msg.textContent=''
  setMode();$('details').hidden=false
  if(!game.value){msg.textContent='Choose a lottery';game.focus();game.scrollIntoView({block:'center'});return}
- ;(game.value==='kapruka'?draw:otherDraw).focus();$('details').scrollIntoView({behavior:'smooth'})
+ ;$('details').scrollIntoView({behavior:'smooth'})
 }
 let chosen=''
 game.onchange=()=>{
@@ -448,3 +448,52 @@ for(const button of [$('rotate'),$('crop'),$('applyCrop'),$('skipCrop'),$('recro
    button.click()
  },{passive:false})
 }
+
+// Manual entry matches a printed draw number within one lottery.
+function installDrawPicker(select){
+ const list=select.parentElement
+ const field=document.createElement('div')
+ field.className='drawLookup'
+ field.innerHTML='<label>Draw number<input type="text" inputmode="numeric" maxlength="8" autocomplete="off" required></label><output aria-live="polite"></output><button type="button" class="link">Browse draws</button>'
+ list.before(field)
+ const input=field.querySelector('input'),date=field.querySelector('output'),toggle=field.querySelector('button')
+ function browse(open){
+   list.hidden=!open
+   toggle.textContent=open?'Hide list':'Browse draws'
+   toggle.setAttribute('aria-expanded',String(open))
+ }
+ function sync(){
+   const number=input.value.trim().replace(/^#\s*/,'').replace(/^0+(?=\d)/,'')
+   const option=number&&[...select.options].find(o=>o.value===number)
+   const value=option?option.value:''
+   if(select.value!==value){
+     select.value=value
+     if(select===draw)changeDraw()
+     out.hidden=true
+   }
+   const name=catalogue[game.value]?.[1]
+   date.textContent=option?name+' · '+option.text.split(' · ').pop():number?'Draw unavailable':''
+   input.setCustomValidity(number&&!option?'Choose a listed draw.':'')
+ }
+ function restore(){
+   browse(false)
+   input.value=select.value
+   sync()
+ }
+ input.oninput=()=>{browse(false);sync()}
+ toggle.onclick=()=>browse(list.hidden)
+ select.addEventListener('change',restore)
+ new MutationObserver(()=>{
+   if(!select.form.hidden&&!$('details').hidden&&out.hidden)sync()
+ }).observe(select,{childList:true})
+ select.form.addEventListener('reset',()=>{input.setCustomValidity('');date.textContent='';browse(false)})
+ restore()
+ return {restore,input}
+}
+const pickers=[installDrawPicker(draw),installDrawPicker(otherDraw)]
+$('manual').addEventListener('click',()=>{
+ if(!game.value)return
+ const picker=pickers[game.value==='kapruka'?0:1]
+ picker.restore()
+ picker.input.focus()
+})
