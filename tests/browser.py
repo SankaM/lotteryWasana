@@ -19,7 +19,8 @@ with sync_playwright() as w:
   p.select_option('#game',g)
   if g=='kapruka':
    p.select_option('#draw','2566')
-   p.fill('#letter','V');p.fill('#super','01')
+   assert p.locator('#ticket input:not(#letter):not([inputmode="numeric"])').count()==0
+   p.fill('#letter' ,'V');p.fill('#super','01')
    for i,v in enumerate(['04','25','02','03']):p.locator('#numbers input').nth(i).fill(v)
    p.click('#check')
   else:
@@ -27,7 +28,10 @@ with sync_playwright() as w:
    t=d['tag']
    if len(t)>1:p.select_option('#sign',t);t=''
    extra=d['extra']
-   p.fill('#row',' '.join([t,extra if g=='mega-power' else '',*d['numbers'],extra if g!='mega-power' else '']).strip())
+   assert p.locator('#row').get_attribute('inputmode')=='numeric'
+   assert p.is_visible('#rowLetter')==bool(t)
+   if t:p.select_option('#rowLetter',t)
+   p.fill('#row',''.join([extra if g=='mega-power' else '',*d['numbers'],extra if g!='mega-power' else '']).strip())
    p.click('#other .primary')
   p.wait_for_selector('#answer:visible')
   result=p.locator('#answer').inner_text()

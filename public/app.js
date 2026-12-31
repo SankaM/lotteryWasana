@@ -295,7 +295,8 @@ async function scan(image,crop){
  if(state){unreadable(state);return}
  }
  if(game.value&&game.value!=='kapruka'){
- if(crop&&rowFor(game.value,text.trim(),el('sign').value))entry.value=text.trim()
+ const parsed=crop&&rowFor(game.value,text.trim(),el('sign').value)
+ if(parsed)fillTicketRow(game.value,parsed)
  unreadable('Could not verify the draw and ticket numbers.');return
  }
  if(!rows.size)await refreshed

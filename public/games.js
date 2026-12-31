@@ -40,6 +40,25 @@ for(const board of ['NLB','DLB']){
  game.append(group)
 }
 for(const name of signs)el('sign').add(new Option(siSigns[name],name))
+const rowLetter=el('rowLetter')
+for(const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')rowLetter.add(new Option(letter,letter))
+function fillTicketRow(g,r){
+ const type=catalogue[g][2]
+ if(type.startsWith('sign'))el('sign').value=r.tag
+ else rowLetter.value=r.tag||''
+ entry.value=[type==='super'?r.extra:'',...r.numbers,type!=='super'?r.extra:''].filter(Boolean).join(' ')
+}
+// Preserve pasting an entire printed row, including its letter.
+entry.addEventListener('input',()=>{
+ if(rowLetter.disabled)return
+ const value=entry.value.trim().toUpperCase()
+ const match=value.match(/^([A-Z])([0-9 ().,/-]+)$/)||value.match(/^([0-9 ().,/-]+)([A-Z])$/)
+ if(match){
+   const first=/^[A-Z]$/.test(match[1])
+   rowLetter.value=match[first?1:2]
+   entry.value=match[first?2:1].trim()
+ }
+})
 const compactGame=t=>t.toUpperCase().replace(/[^A-Z]/g,'')
 // Only actual result records make options. Never interpolate missing dates or draw IDs.
 const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
@@ -172,9 +191,12 @@ function setMode(){
  const [,name,type,n]=catalogue[g]
  el('tagWrap').hidden=!type.startsWith('sign')
  el('sign').required=type.startsWith('sign')
- const example=type==='digits'?'A '+('012345'.slice(0,n)):type==='super'?'A (05) 12 25 40 52':type==='balls'?'A 12 25 40 52':type==='signExtra'?'12 25 (05)':type==='extra'?'A 12 25 (05)':n===4?'12 25 40 52':'12 25 40'
+ const needsLetter=['digits','balls','super','extra'].includes(type)
+ el('rowLetterWrap').hidden=rowLetter.disabled=!needsLetter
+ rowLetter.required=needsLetter
+ const example=type==='digits'?'012345'.slice(0,n):type==='super'?'(05) 12 25 40 52':type==='balls'?'12 25 40 52':type==='signExtra'?'12 25 (05)':type==='extra'?'12 25 (05)':n===4?'12 25 40 52':'12 25 40'
  entry.placeholder=example
- el('format').textContent='උදා: '+example+(type==='digits'?' · මුද්‍රිත අනුපිළිවෙළට ලියන්න.':type==='super'?' · අකුරට පසුව සුපිරි අංකය ලියන්න.':type.toLowerCase().includes('extra')?' · අමතර අංකය අගට ලියන්න.':'')
+ el('format').textContent='උදා: '+example+(type==='digits'?' · මුද්‍රිත අනුපිළිවෙළට ලියන්න.':type==='super'?' · සුපිරි අංකය මුලින් ලියන්න.':type.toLowerCase().includes('extra')?' · අමතර අංකය අගට ලියන්න.':'')
 }
 function rowFor(g,raw,sign=''){
  const [,,type,count]=catalogue[g]
@@ -245,15 +267,14 @@ other.oninput=()=>{entry.setCustomValidity('');el('answer').hidden=true}
 other.onsubmit=e=>{
  e.preventDefault()
  const d=archive.get(game.value+':'+otherDraw.value)
- const r=rowFor(game.value,entry.value,el('sign').value)
+ const r=rowFor(game.value,(rowLetter.disabled?'':rowLetter.value)+entry.value,el('sign').value)
  if(!d||!r||TicketPrizes.evaluate(d,r).kind==='invalid'){entry.setCustomValidity('අංක නිවැරදිව ඇතුළත් කර දිනුම් වාරය තෝරන්න.');entry.reportValidity();return}
  el('status').textContent='';checkOther(d,r)
 }
 function handleMatch(d,r){
  if(d.game==='kapruka')return false
  game.value=d.game;setMode();otherDraw.value=d.draw
- if(catalogue[d.game][2].startsWith('sign'))el('sign').value=r.tag
- entry.value=[el('tagWrap').hidden?r.tag:'',catalogue[d.game][2]==='super'?r.extra:'',...r.numbers,catalogue[d.game][2]!=='super'?r.extra:''].filter(Boolean).join(' ')
+ fillTicketRow(d.game,r)
  el('status').textContent=''
  checkOther(d,r,true)
  return true

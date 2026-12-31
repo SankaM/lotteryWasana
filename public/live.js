@@ -74,8 +74,7 @@
      balls.forEach((b,i)=>b.value=ticket.numbers[i])
      form.oninput()
    }else{
-     if(catalogue[g][2].startsWith('sign'))$('sign').value=ticket.tag
-     entry.value=[el('tagWrap').hidden?ticket.tag:'',catalogue[g][2]==='super'?ticket.extra:'',...ticket.numbers,catalogue[g][2]!=='super'?ticket.extra:''].filter(Boolean).join(' ')
+     fillTicketRow(g,ticket)
      entry.dispatchEvent(new Event('input',{bubbles:true}))
    }
    return true
