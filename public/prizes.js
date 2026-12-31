@@ -2,6 +2,8 @@
 // Each candidate retains the source's English key independently of display language.
 const TicketPrizes=(()=>{
  const common=[[0,40,200,4000,2000000],[40,200,2000,200000,null]]
+ // Printed Kapruka Christmas ticket, 30 Dec 2026. Rows without/with letter.
+ const kapruka2567=[[0,100,500,4000,2000000],[100,500,2000,200000,null]]
  const balls={
   'ada-kotipathi':common,shanida:common,'super-ball':common,
   'lagna-wasana':[[0,40,200,2000,1000000],[40,120,400,20000,null]],
@@ -68,16 +70,16 @@ const TicketPrizes=(()=>{
   }
   if(pairGame)return result(pair[g][2*Number(l)+Number(x)][n],joined(key,x&&'Number'))
   if(superGame){
-   // Draw 2567 kept standard cash tiers alongside separate Christmas codes. Never infer the special jackpot.
-   if(g==='kapruka'&&String(d.draw)==='2567'&&facts.full)return result(null,'','special')
+   const schedule=g==='kapruka'&&String(d.draw)==='2567'?kapruka2567:common
+   if(schedule===kapruka2567&&facts.full)return result(null,'','special')
    if(n===4){
     if(l&&x)return result(null,'Letter and Super Number and 4 Numbers')
     if(x)return g==='mega-power'?result(null,'','special'):result(10000000,'4 Numbers and Super Number')
     return result(l?10000000:2000000,key)
    }
-   if(!n&&!l&&x)return result(40,'Super Number')
+   if(!n&&!l&&x)return result(schedule[0][1],'Super Number')
    if(n===3&&!l&&g==='mega-power')return result(5000,key)
-   return result(common[Number(l)][n],key)
+   return result(schedule[Number(l)][n],key)
   }
   return result(balls[g][Number(l)][n],key)
  }

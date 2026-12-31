@@ -128,11 +128,17 @@ test('all permutations of a six-digit serial including leading zero',()=>{
  }
  permute('','012345')
 })
-test('Christmas Kapruka regular prizes remain independent from promotional serials',()=>{
+test('Christmas Kapruka 2567 printed payouts and standard draw isolation',()=>{
  const d={game:'kapruka',draw:'2567',numbers:['27','43','51','60'],tag:'I',extra:'26'}
  const t={numbers:['06','27','55','74'],tag:'P',extra:'11'}
- assert.equal(evaluate(d,t).amount,40)
- assert.equal(evaluate(d,{...t,tag:'I'}).amount,200)
- assert.equal(evaluate(d,{...t,numbers:['06','21','55','74']}).amount,0)
- assert.equal(evaluate(d,d).amount,null)
+ assert.equal(evaluate(d,t).amount,100)
+ assert.equal(evaluate({...d,draw:'2566'},t).amount,40)
+ const payouts=[[0,100,100,100],[100,500,100,500],[500,2000,500,2000],
+                [4000,200000,4000,200000],[2000000,10000000,10000000,null]]
+ for(let mask=0;mask<16;mask++)for(let flags=0;flags<4;flags++){
+   const numbers=d.numbers.map((v,i)=>mask&(1<<i)?v:['01','02','03','04'][i])
+   const ticket={numbers:numbers.reverse(),tag:flags&1?'I':'P',extra:flags&2?'26':'11'}
+   const hits=numbers.filter(v=>d.numbers.includes(v)).length
+   assert.equal(evaluate(d,ticket).amount,payouts[hits][flags])
+ }
 })
