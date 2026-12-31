@@ -59,6 +59,24 @@ entry.addEventListener('input',()=>{
    entry.value=match[first?2:1].trim()
  }
 })
+// Numeric mobile keyboards have no space key. Group the printed row without changing its digits.
+entry.addEventListener('input',event=>{
+ const config=catalogue[game.value]
+ if(!config||config[2]==='digits'||!/^\d[\d\s(),./-]*$/.test(entry.value))return
+ const raw=entry.value, start=entry.selectionStart??raw.length
+ let digits=raw.replace(/\D/g,''), before=raw.slice(0,start).replace(/\D/g,'').length
+ const formatted=(digits.match(/\d{1,2}/g)||[]).join(' ')
+ if(formatted===raw)return
+ entry.value=formatted
+ let pos=0,seen=0
+ while(pos<formatted.length&&seen<before){if(/\d/.test(formatted[pos]))seen++;pos++}
+ entry.setSelectionRange(pos,pos)
+})
+entry.addEventListener('beforeinput',event=>{
+ if(event.inputType!=='deleteContentBackward'||entry.selectionStart!==entry.selectionEnd)return
+ const pos=entry.selectionStart
+ if(pos>1&&entry.value[pos-1]===' '&&/\d/.test(entry.value[pos-2]))entry.setSelectionRange(pos-2,pos)
+})
 const compactGame=t=>t.toUpperCase().replace(/[^A-Z]/g,'')
 // Only actual result records make options. Never interpolate missing dates or draw IDs.
 const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
