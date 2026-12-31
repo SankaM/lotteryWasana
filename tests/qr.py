@@ -69,6 +69,12 @@ with sync_playwright() as w:
  feed('KAPRUKA 2567 2026/12/30 2567000000000000 02 10 32 61 B 07 0123456 000123 004567 www.dlb.lk')
  p.wait_for_selector('#ticket:visible')
  assert p.evaluate('[draw.value, $("letter").value, $("super").value, balls.map(i=>i.value), serial.map(i=>i.value)]')==['2567','B','07',['02','10','32','61'],['0123456','000123','004567']]
+ p.click('#check')
+ p.click('.giftDetails summary')
+ assert p.locator('.giftRule b').all_text_contents()==['0123456','000123','004567']
+ assert 'රු. 100,000' in p.inner_text('.giftDetails')
+ assert p.locator('.giftDetails a').get_attribute('href')=='https://www.dlb.lk/news_detail/423/si'
+ assert p.locator('.giftWin').count()==0
  p.reload()
  feed('KAPRUKA 2567 2026/12/29 2567000000000000 02 10 32 61 B 07 www.dlb.lk')
  p.wait_for_selector('#liveNote:has-text("කියෙව්වා")')

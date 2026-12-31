@@ -65,22 +65,34 @@ function showResult(auto=false){
  ;[d.letter,pad(d.superNo),...d.balls.map(pad)].forEach((v,i)=>{let b=document.createElement('span');b.textContent=v;if([l,s,...h][i])b.className='hit';strip.append(b)})
 
  if(d.draw==='2567'){
-   const winners=['5132102','179623','296490']
-   const gifts=serial.filter((input,i)=>input.value===winners[i])
-   for(const input of gifts){
-     line('★ '+input.placeholder+' · '+input.value,'strong').className='giftWin'
-     out.dataset.result='win'
-   }
+   // DLB announcement 423 gives the prize structure, not the winning serials.
+   const prizes=['මෝටර් රථය','යතුරුපැදිය','රු. 100,000']
    const panel=line('','details')
    panel.className='giftDetails'
    const summary=document.createElement('summary')
    summary.textContent='නත්තල් තෑගි විස්තර'
    panel.append(summary)
+   if(serial.some(input=>input.value)){
+     const caption=document.createElement('div')
+     caption.textContent='ඔබේ ටිකට් එකේ අංක'
+     panel.append(caption)
+   }
    serial.forEach((input,i)=>{
      const row=document.createElement('div')
-     row.textContent=input.placeholder+' · '+winners[i]+(input.value?(gifts.includes(input)?' ✓':' ×'):' —')
+     row.className='giftRule'
+     const code=document.createElement('b')
+     code.textContent=input.value||'ඉලක්කම් '+input.maxLength
+     row.append(prizes[i],code)
      panel.append(row)
    })
+   const status=document.createElement('small')
+   status.textContent='තෑගි දිනුම් අංක තහවුරු වී නැහැ.'
+   const source=document.createElement('a')
+   source.href='https://www.dlb.lk/news_detail/423/si'
+   source.target='_blank'
+   source.rel='noopener noreferrer'
+   source.textContent='DLB ත්‍යාග විස්තර ↗'
+   panel.append(status,source)
  }
  addVerification(out,'DLB')
  out.hidden=false
