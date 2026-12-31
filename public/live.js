@@ -35,6 +35,15 @@
  // Never turn a ticket serial into a play. Only accept named, unambiguous fields.
  function parse(raw,showLink){
    if(!raw||raw.length>2048)return
+   // Printed DLB Kapruka: game, draw, date, serial, four balls, letter, super, optional promotions, issuer.
+   const kap=raw.trim().toUpperCase().match(/^KAPRUKA\s+(\d{4,5})\s+(\d{4}\/\d{2}\/\d{2})\s+(\d{16})\s+(\d{2}\s+\d{2}\s+\d{2}\s+\d{2})\s+([A-Z])\s+(\d{2})(?:\s+(\d{7})\s+(\d{6})\s+(\d{6}))?\s+WWW\.DLB\.LK$/)
+   if(kap){
+     const [,n,date,id,main,tag,extra,...bonus]=kap
+     if(game.value&&game.value!=='kapruka'||!id.startsWith(n))return
+     const ticket=rowFor('kapruka',tag+extra+main)
+     if(!ticket||+extra<1||+extra>40||ticket.numbers.some(v=>+v<1||+v>77))return
+     return {g:'kapruka',n,date:date.replaceAll('/','-'),ticket,bonus}
+   }
    let url, fields
    if(/^https?:/i.test(raw))try{url=new URL(raw)}catch{return}
    if(url){
@@ -60,7 +69,7 @@
    const ticket=rowFor(g,line)
    if(ticket)return {g,n:String(+n),date,ticket,line}
  }
- function review({g,n,date,ticket,line}){
+ function review({g,n,date,ticket,bonus}){
    const d=g==='kapruka'?rows.get(n):archive.get(g+':'+n)
    if(!d||date&&resultDay(d)!==date)return false
    game.value=g;game.onchange()
@@ -73,6 +82,7 @@
    if(g==='kapruka'){
      $('letter').value=ticket.tag;$('super').value=ticket.extra
      balls.forEach((b,i)=>b.value=ticket.numbers[i])
+     if(bonus?.[0]&&!$('special').hidden)serial.forEach((field,i)=>field.value=bonus[i])
      form.oninput()
    }else{
      fillTicketRow(g,ticket)
@@ -88,17 +98,17 @@
      pending?.(null)
    }
    try{
-     worker=new Worker('/qr-worker.js?v=1')
+     worker=new Worker('/qr-worker.js?v=2')
      worker.onerror=shutdown
      worker.onmessage=({data})=>data.error?shutdown():pending?.(data.codes)
    }catch{}
-   async function decode(source){
+   async function decode(source,enhance=false){
      if(worker){
        const image=source.getContext('2d').getImageData(0,0,source.width,source.height)
        const codes=await new Promise(resolve=>{
          const timeout=setTimeout(shutdown,5500)
          pending=result=>{clearTimeout(timeout);pending=null;resolve(result)}
-         try{worker.postMessage(image,[image.data.buffer])}catch{shutdown()}
+         try{worker.postMessage({image,enhance},[image.data.buffer])}catch{shutdown()}
        })
        if(codes)return codes
      }
@@ -111,7 +121,7 @@
  window.readPhotoQR=async (source,current)=>{
    const reader=openReader()
    try{
-     const codes=await reader.decode(source)
+     const codes=await reader.decode(source,true)
      if(!current()||codes.length!==1)return false
      const data=parse(codes[0],false)
      if(data){
@@ -129,7 +139,7 @@
      try{
        // Alternate a quick preview with higher resolution for small printed codes.
        frame(step%3===2?1920:1080)
-       const codes=await decoder.decode(canvas)
+       const codes=await decoder.decode(canvas,step%3===2)
        if(id!==session)return
        if(codes.length===1){
          link.hidden=true;link.removeAttribute('href')
